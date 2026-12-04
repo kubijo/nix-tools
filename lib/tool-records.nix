@@ -1,4 +1,8 @@
-{ lib, toolPkgs }:
+{
+  lib,
+  toolPkgs,
+  emacs ? null,
+}:
 let
   inherit (builtins)
     functionArgs
@@ -19,6 +23,7 @@ let
       repo ? null,
       project ? null,
       url ? null,
+      archive ? null,
       tags ? false,
       tagPattern ? null,
       skip ? null,
@@ -42,6 +47,7 @@ let
           repo
           project
           url
+          archive
           tagPattern
         ]
       )
@@ -96,9 +102,19 @@ let
         "pypi"
         "npm"
         "crates"
+        "elpa"
       ]) "outdated metadata ${source}: unsupported provider";
       assert lib.assertMsg (
-        if kind == "github" then
+        if kind == "elpa" then
+          isString project
+          && project != ""
+          && isString archive
+          && archive != ""
+          && repo == null
+          && url == null
+        else if archive != null then
+          false
+        else if kind == "github" then
           isString repo && repo != "" && project == null && url == null
         else if kind == "git" then
           isString url && url != "" && repo == null && project == null
@@ -125,6 +141,12 @@ let
         "npm"
         "crates"
       ]) { reporter = lib.getExe nodeReport; }
+      // lib.optionalAttrs (kind == "elpa") {
+        inherit project archive;
+        reporter =
+          assert lib.assertMsg (emacs != null) "ELPA reports require top-level emacs";
+          lib.getExe emacs;
+      }
       // lib.optionalAttrs tags { tags = true; }
       // lib.optionalAttrs (tagPattern != null) { inherit tagPattern; };
   metadata =

@@ -16,6 +16,11 @@ in
 {
   system,
   toolPkgs ? toolPkgsFor system,
+  emacs ? null,
+  elisp ? false,
+  commonLisp ? false,
+  scheme ? false,
+  racket ? false,
 
   name ? "repochk",
   treeRootFile ? "flake.nix",
@@ -141,7 +146,18 @@ let
     // (import ./phpstan.nix { inherit lib toolPkgs; } phpstan)
     // extraProjectCheckers;
 
-  fileCheckers = lib.attrValues (import ./checkers.nix { inherit lib toolPkgs args; } // spliced);
+  fileCheckers = lib.attrValues (
+    import ./checkers.nix { inherit lib toolPkgs args; }
+    // (import ./lisp.nix { inherit lib toolPkgs emacs; } "lint" {
+      inherit
+        elisp
+        commonLisp
+        scheme
+        racket
+        ;
+    })
+    // spliced
+  );
   nameCollisions = lib.intersectLists (map (checker: checker.name) fileCheckers) (
     lib.attrNames projectSpecs
   );
@@ -261,7 +277,7 @@ toolPkgs.writeShellApplication {
 
   passthru.outdatedEntries = lib.mapAttrsToList (
     name: spec:
-    (import ./tool-records.nix { inherit lib toolPkgs; }).metadata "lint.${name}" spec.outdated
+    (import ./tool-records.nix { inherit lib toolPkgs emacs; }).metadata "lint.${name}" spec.outdated
   ) (lib.filterAttrs (_: spec: (spec.outdated or null) != null) (extraCheckers // projectSpecs));
 
   passthru.selection = {

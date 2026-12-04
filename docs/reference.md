@@ -10,34 +10,38 @@
 
 ## repofmt
 
-| Toggle       | Tool                     | Globs                          | Default |
-| ------------ | ------------------------ | ------------------------------ | ------- |
-| `nix`        | [`nixfmt`]               | `*.nix`                        | ✅ on   |
-| `shell`      | [`shfmt`]                | `*.sh` `*.bash` `*.envrc`      | ✅ on   |
-| `markdown`   | [`mdformat`]             | `*.md` `*.markdown`            | ✅ on   |
-| `toml`       | [`taplo`]                | `*.toml`                       | ✅ on   |
-| `yaml`       | [`yamlfmt`]              | `*.yaml` `*.yml`               | ✅ on   |
-| `json`       | [`biome`]                | `*.json` `*.jsonc`             | ✅ on   |
-| `justfile`   | [`just`]                 | `justfile` `*.just`            | ✅ on   |
-| `rust`       | [`rustfmt`]              | `*.rs`                         | ❌ off  |
-| `python`     | [`ruff`]                 | `*.py` `*.pyi`                 | ❌ off  |
-| `php`        | [`Mago`]                 | `*.php` `*.inc`                | ❌ off  |
-| `debian`     | [`debputy`]              | supported Debian metadata¹     | ❌ off  |
-| `whitespace` | [`editorconfig-checker`] | `*.sls` `*.j2` `*.jinja`       | ❌ off  |
-| `javascript` | [`biome`]                | `*.js` `*.mjs` `*.cjs` `*.jsx` | ❌ off  |
-| `typescript` | [`biome`]                | `*.ts` `*.mts` `*.cts` `*.tsx` | ❌ off  |
-| `css`        | [`biome`]                | `*.css`                        | ❌ off  |
-| `html`       | [`biome`]                | `*.html` `*.htm`               | ❌ off  |
-| `graphql`    | [`biome`]                | `*.graphql` `*.gql`            | ❌ off  |
-| `scss`       | [`prettier`]             | `*.scss` `*.sass`              | ❌ off  |
-| `protobuf`   | [`buf`]                  | `*.proto`                      | ❌ off  |
-| `sql`        | [`sqlfluff`]             | `*.sql`                        | ❌ off  |
-| `po`         | [`msgcat`]               | `*.po` `*.pot`                 | ❌ off  |
-| `grit`       | [`GritQL`]               | `*.grit`                       | ❌ off  |
-| `xml`        | [`xmllint`]              | `*.xml` `*.gpx`                | ❌ off  |
-| `svg`        | [`svgo`]                 | `*.svg`                        | ❌ off  |
-| `png`        | [`oxipng`]               | `*.png`                        | ❌ off  |
-| `caddyfile`  | [`caddy`]                | `Caddyfile` `*.caddyfile`      | ❌ off  |
+| Toggle       | Tool                     | Globs                           | Default |
+| ------------ | ------------------------ | ------------------------------- | ------- |
+| `nix`        | [`nixfmt`]               | `*.nix`                         | ✅ on   |
+| `shell`      | [`shfmt`]                | `*.sh` `*.bash` `*.envrc`       | ✅ on   |
+| `markdown`   | [`mdformat`]             | `*.md` `*.markdown`             | ✅ on   |
+| `toml`       | [`taplo`]                | `*.toml`                        | ✅ on   |
+| `yaml`       | [`yamlfmt`]              | `*.yaml` `*.yml`                | ✅ on   |
+| `json`       | [`biome`]                | `*.json` `*.jsonc`              | ✅ on   |
+| `justfile`   | [`just`]                 | `justfile` `*.just`             | ✅ on   |
+| `rust`       | [`rustfmt`]              | `*.rs`                          | ❌ off  |
+| `python`     | [`ruff`]                 | `*.py` `*.pyi`                  | ❌ off  |
+| `elisp`      | [`Sift`]                 | `*.el`                          | ❌ off  |
+| `commonLisp` | [`Sift`]                 | `*.lisp` `*.cl` `*.asd` `*.lsp` | ❌ off  |
+| `scheme`     | [`Sift`]                 | `*.scm` `*.ss` `*.sld` `*.sps`  | ❌ off  |
+| `racket`     | [`Sift`]                 | `*.rkt` `*.rktd` `*.rktl`       | ❌ off  |
+| `php`        | [`Mago`]                 | `*.php` `*.inc`                 | ❌ off  |
+| `debian`     | [`debputy`]              | supported Debian metadata¹      | ❌ off  |
+| `whitespace` | [`editorconfig-checker`] | `*.sls` `*.j2` `*.jinja`        | ❌ off  |
+| `javascript` | [`biome`]                | `*.js` `*.mjs` `*.cjs` `*.jsx`  | ❌ off  |
+| `typescript` | [`biome`]                | `*.ts` `*.mts` `*.cts` `*.tsx`  | ❌ off  |
+| `css`        | [`biome`]                | `*.css`                         | ❌ off  |
+| `html`       | [`biome`]                | `*.html` `*.htm`                | ❌ off  |
+| `graphql`    | [`biome`]                | `*.graphql` `*.gql`             | ❌ off  |
+| `scss`       | [`prettier`]             | `*.scss` `*.sass`               | ❌ off  |
+| `protobuf`   | [`buf`]                  | `*.proto`                       | ❌ off  |
+| `sql`        | [`sqlfluff`]             | `*.sql`                         | ❌ off  |
+| `po`         | [`msgcat`]               | `*.po` `*.pot`                  | ❌ off  |
+| `grit`       | [`GritQL`]               | `*.grit`                        | ❌ off  |
+| `xml`        | [`xmllint`]              | `*.xml` `*.gpx`                 | ❌ off  |
+| `svg`        | [`svgo`]                 | `*.svg`                         | ❌ off  |
+| `png`        | [`oxipng`]               | `*.png`                         | ❌ off  |
+| `caddyfile`  | [`caddy`]                | `Caddyfile` `*.caddyfile`       | ❌ off  |
 
 `javascript.organizeImports` and `typescript.organizeImports` opt into a Biome assist phase before formatting, using the
 same pinned executable, config and scope. This mode rejects a wholesale `options` replacement.
@@ -121,6 +125,61 @@ discovery in both lint and coverage; they are not treated as missing directories
 
 Like repofmt, repochk searches upward for the top-level `treeRootFile` before scanning, so subdirectory runs cover the
 same repository.
+
+## Lisp tooling
+
+`format.elisp`, `format.commonLisp`, `format.scheme`, and `format.racket` use pinned Sift, with matching `lint` options.
+They inherit the usual `includes`, `exclude`, `package`, `exe`, and `configFile` settings. Each invocation sets its
+dialect and passes an explicit configuration, so personal/system Sift configuration is not loaded. The default
+configuration uses community formatting and warning-level linting. The package is also available as
+`(nix-tools.lib.packagesFor pkgs).sift-lisp` (distinct from the unrelated search program called `sift`). Set
+`configFile` to a Nix path or derivation output so configuration changes invalidate the formatter cache.
+
+Scheme excludes directories named `queries`, which conventionally hold Tree-sitter queries. Exclude any additional
+non-Scheme `.scm` files in your repository. Add `*.sls` explicitly when needed for Scheme; it otherwise overlaps Salt
+files. Excluded query files still need their own formatter or a global exclusion when `onUnmatched = "fatal"`. Clojure
+and Fennel are not supported by these profiles.
+
+```nix
+format = {
+  elisp = true;
+  commonLisp = true;
+  scheme.configFile = ./sift.yaml;
+  racket = true;
+};
+lint = {
+  elisp = true;
+  scheme.configFile = ./sift.yaml;
+};
+```
+
+Configure Sift style and lint rules through `configFile`. Lisp profiles reject `options` and nonempty `extraOptions` so
+command-line arguments cannot change file selection or enable mutation during linting.
+
+Native Emacs tooling is optional and uses your runtime:
+
+```nix
+emacs = pkgs.emacs-nox; # top-level configure argument
+format.elisp = {
+  backend = "elisp-autofmt"; # default: "sift"
+  # configFile = ./format-elisp.el; # explicit Lisp settings, instead of Sift YAML
+  loadPath = [ "lisp" ];
+};
+lint.elisp = {
+  native = {
+    byteCompile = true;
+    checkdoc = true;
+    packageLint = true;
+  };
+  loadPath = [ "lisp" ];
+};
+```
+
+Native checks are all disabled by default; enabling them adds them to Sift linting. Byte-compilation treats warnings as
+failures and writes artifacts into a temporary directory. Native tooling does not load personal startup files or
+file-local evaluation. `loadPath` contains existing project-relative directories. The native formatter bundles
+`elisp-autofmt` for the supplied Emacs, defaults to spaces, width 80 and no quoted-data formatting, and rewrites only
+changed files. Configure it through `configFile`.
 
 ## Python dependency checks
 
@@ -658,6 +717,7 @@ otherwise leave stale formatting results.
 [`salt-lint`]: https://github.com/warpnet/salt-lint
 [`shellcheck`]: https://www.shellcheck.net/
 [`shfmt`]: https://github.com/mvdan/sh
+[`sift`]: https://github.com/jjba23/sift
 [`sqlfluff`]: https://www.sqlfluff.com/
 [`statix`]: https://github.com/molybdenumsoftware/statix
 [`svgo`]: https://github.com/svg/svgo

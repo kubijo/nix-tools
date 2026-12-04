@@ -33,6 +33,7 @@ let
     "unexclude"
     "excludeDefaults"
     "nodejs"
+    "emacs"
     "treeRootFile"
   ];
 
@@ -48,9 +49,12 @@ in
   src,
   # Required by any enabled tool that runs on it.
   nodejs ? null,
-  # Every runner discovers this marker upward, so subdirectory invocations share one root.
+  emacs ? null,
+  # Every runner discovers this marker upward,
+  # so subdirectory invocations share one root.
   treeRootFile ? "flake.nix",
-  # Every tool. `format.exclude` and `lint.exclude` narrow by phase, a profile's to itself.
+  # Every tool. `format.exclude` and `lint.exclude`
+  # narrow by phase, a profile's to itself.
   exclude ? [ ],
   unexclude ? [ ],
   excludeDefaults ? true,
@@ -80,6 +84,7 @@ let
       unexclude
       excludeDefaults
       treeRootFile
+      emacs
       ;
   };
 
@@ -214,7 +219,7 @@ let
   outdatedReport =
     import ./outdated.nix
       {
-        inherit lib toolPkgs;
+        inherit lib toolPkgs emacs;
         python = (pythonEnvsFor toolPkgs).runtime;
       }
       {

@@ -23,6 +23,7 @@ in
   # Available before `configure`, so custom splices need no dummy project or foreign nixpkgs.
   inherit toolPkgsFor;
   packagesFor = toolPkgs: {
+    sift-lisp = toolPkgs.callPackage ../nix/sift-lisp.nix { };
     # Locally packaged tools unavailable from the selected nixpkgs set.
     debputy = toolPkgs.callPackage ../nix/debputy.nix { };
     dirspec = toolPkgs.callPackage ../nix/dirspec.nix {
@@ -35,6 +36,8 @@ in
   inherit (options) defaultExcludes;
 
   conf = {
+    sift = ../conf/sift.yaml;
+    elisp = ../conf/elisp.el;
     djlint = ../conf/djlint.toml;
     salt-lint = ../conf/salt-lint.yaml;
     editorconfig = ../conf/editorconfig;

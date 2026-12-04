@@ -91,6 +91,7 @@
           src = self;
           inherit (import ./nix/self.nix) exclude;
           format = {
+            elisp = true;
             python.configFile = ./pyproject.toml;
             javascript = true;
             whitespace.includes = [
@@ -100,6 +101,7 @@
             ];
           };
           lint = {
+            elisp.configFile = (toolPkgsFor system).writeText "sift-lint.yaml" "severity: error\ndownload-sources: false\n";
             python.configFile = ./pyproject.toml;
             deptry.projects.nix-tools.sourceRoots = [
               "lib"

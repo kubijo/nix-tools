@@ -116,6 +116,15 @@ rec {
     lib.listToAttrs (lib.concatMap fmtCheck fmtNames)
     // lib.listToAttrs (map chkCheck chkNames)
     // phpDebian
+    // import ./lisp.nix {
+      inherit
+        api
+        lib
+        system
+        toolPkgs
+        ;
+      python = (pythonEnvsFor toolPkgs).dev;
+    }
     // import ./python.nix {
       inherit lib toolPkgs system;
       python = (pythonEnvsFor toolPkgs).dev;

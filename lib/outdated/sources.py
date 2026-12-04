@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Required, TypedDict, cast
 from urllib.parse import quote
 
+import emacs_report
 import yaml
 from common import (
     Failure,
@@ -97,10 +98,21 @@ def release_entry(client: Client, item: ReleaseEntry, provider: str = 'tools', r
             if not match or 'version' not in match.groupdict():
                 raise Failure('Runtime version output did not match the declared versionPattern')
             current = match['version']
-        if not current or '\n' in current or '\r' in current or version(current) is None:
+        if (
+            not current
+            or '\n' in current
+            or '\r' in current
+            or (item.get('provider') != 'elpa' and version(current) is None)
+        ):
             raise Failure('Runtime command did not return one valid version')
 
     kind = item.get('provider', 'github')
+    if kind == 'elpa':
+        if 'reporter' not in item or 'project' not in item or 'archive' not in item:
+            raise Failure('ELPA releases require an Emacs reporter, project and archive')
+        result = emacs_report.release(item['reporter'], item['project'], current, item['archive'], client.timeout)
+        result.provider, result.name, result.source = provider, name, source
+        return result
     tag = ''
     try:
         if kind == 'github':

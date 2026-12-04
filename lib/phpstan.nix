@@ -24,7 +24,15 @@ lib.optionalAttrs cfg.enable (
                 if project.package != null then
                   project.package
                 else
-                  toolPkgs.phpstan.override { inherit (project) php; }
+                  toolPkgs.phpstan.override (
+                    {
+                      inherit (project) php;
+                    }
+                    # Turbo adds an extension by rebuilding PHP, losing the consumer's buildEnv configuration.
+                    // lib.optionalAttrs ((lib.functionArgs toolPkgs.phpstan.override) ? withTurbo) {
+                      withTurbo = false;
+                    }
+                  )
               ) "phpstan";
         }
       );

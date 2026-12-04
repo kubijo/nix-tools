@@ -2,6 +2,7 @@
   lib,
   toolPkgs,
   python,
+  emacs ? null,
 }:
 {
   config ? false,
@@ -16,7 +17,7 @@ let
       ./terminal_env.py
     ];
   };
-  toolRecords = import ./tool-records.nix { inherit lib toolPkgs; };
+  toolRecords = import ./tool-records.nix { inherit lib toolPkgs emacs; };
   nodeReport = import ./outdated-node.nix { inherit lib toolPkgs; };
   inherit (builtins)
     functionArgs
@@ -78,6 +79,7 @@ let
       pnpm ? false,
       yarn ? false,
       composer ? false,
+      emacs ? false,
       githubActions ? false,
       releases ? { },
       skips ? { },
@@ -107,6 +109,7 @@ let
         pnpm
         yarn
         composer
+        emacs
         githubActions
         releases
         skips
@@ -117,6 +120,7 @@ let
         ;
     };
   cfg = toggle options config;
+  emacsProvider = import ./outdated-emacs.nix { inherit lib toolPkgs emacs; } cfg.emacs;
   overrideNames = lib.attrNames cfg.releases ++ lib.attrNames cfg.adapters ++ lib.attrNames cfg.skips;
   specs = {
     nix = {
@@ -281,26 +285,30 @@ let
       nvchecker = lib.getExe' toolPkgs.nvchecker "nvchecker";
       inherit treeRootFile;
       inherit (cfg) timeout concurrency githubApi;
-      providers = lib.mapAttrs (
-        name: opts:
-        (removeAttrs opts (
-          [
-            "enable"
-            "package"
-            "exe"
-            "projects"
-          ]
-          ++ lib.optional (opts.projects != null) "root"
-        ))
-        // lib.optionalAttrs (opts.projects != null) { inherit (opts) projects; }
-        // {
-          git = lib.getExe toolPkgs.gitMinimal;
-        }
-        // lib.optionalAttrs (name == "pnpm") { semver = lib.getExe nodeReport; }
-        // lib.optionalAttrs (name == "npm") { reporter = lib.getExe nodeReport; }
-        // lib.optionalAttrs (name == "cargo") { cargo = lib.getExe toolPkgs.cargo; }
-        // lib.optionalAttrs (specs.${name} ? binary) { exe = executable specs.${name} opts; }
-      ) active;
+      providers =
+        lib.mapAttrs (
+          name: opts:
+          (removeAttrs opts (
+            [
+              "enable"
+              "package"
+              "exe"
+              "projects"
+            ]
+            ++ lib.optional (opts.projects != null) "root"
+          ))
+          // lib.optionalAttrs (opts.projects != null) { inherit (opts) projects; }
+          // {
+            git = lib.getExe toolPkgs.gitMinimal;
+          }
+          // lib.optionalAttrs (name == "pnpm") { semver = lib.getExe nodeReport; }
+          // lib.optionalAttrs (name == "npm") { reporter = lib.getExe nodeReport; }
+          // lib.optionalAttrs (name == "cargo") { cargo = lib.getExe toolPkgs.cargo; }
+          // lib.optionalAttrs (specs.${name} ? binary) { exe = executable specs.${name} opts; }
+        ) active
+        // lib.optionalAttrs emacsProvider.enable {
+          emacs = { inherit (emacsProvider) projects; };
+        };
       tools = lib.attrValues deduplicated;
       releases = lib.mapAttrsToList (
         name: value: (toolRecords.metadata name value) // { inherit name; }

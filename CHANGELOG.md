@@ -8,6 +8,21 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in Sift formatting and linting for Emacs Lisp, Common Lisp, Scheme, and Racket. Emacs Lisp also supports optional
+  native formatting, byte compilation, documentation checks, and package metadata linting.
+- Emacs package outdated reports for Eask, Eldev, and package.el with configurable archives, priorities, and pins.
+  Explicit ELPA release entries also support Nix-managed packages.
+
+### Changed
+
+- Refreshed pinned nixpkgs and updated the Biome schema to 2.6.8.
+
+### Fixed
+
+- Preserve the selected PHP runtime's configuration when running PHPStan on nixpkgs versions that enable Turbo.
+
 ## [0.12.0] - 2026-11-19
 
 ### Added

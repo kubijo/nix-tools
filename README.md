@@ -72,6 +72,10 @@ Opt into `outdated = true` for an online Nix-input report via `nix run .#outdate
 inventories are separate opt-ins; standalone tool releases require explicit sources. See
 [outdated reports](docs/outdated.md).
 
+Emacs Lisp, Common Lisp, Scheme, and Racket have optional formatting and linting through Sift, with additional native
+Emacs tooling. See [Lisp tooling](docs/reference.md#lisp-tooling) and
+[Emacs package updates](docs/outdated.md#emacs-packages).
+
 ## Reference
 
 - [Tools, options and exclusions](docs/reference.md)
