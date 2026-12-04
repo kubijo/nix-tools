@@ -181,15 +181,23 @@ def command_json(
 
 
 @contextlib.contextmanager
-def snapshot(root: pathlib.Path) -> Generator[pathlib.Path]:
-    # Native package managers may refresh metadata in the project even in report
-    # mode. Give them a copy and never a writable link back to the consumer.
-    ignored = {'.git', '.venv', 'node_modules', 'target', '.tmp', '__pycache__', 'result'}
+def snapshot(
+    root: pathlib.Path, *, exclude: frozenset[str] | None = None, exclude_paths: frozenset[pathlib.Path] | None = None
+) -> Generator[pathlib.Path]:
+    # Native package managers may refresh metadata in the project even in report mode.
+    # Give them a copy and never a writable link back to the consumer.
+    ignored = {'.git', '.venv', 'node_modules', 'target', '.tmp', '__pycache__', 'result'} | (exclude or frozenset())
     with tempfile.TemporaryDirectory(prefix='nix-tools-outdated-') as directory:
         target = pathlib.Path(directory) / 'project'
 
         def ignore(path: str, names: list[str]) -> set[str]:
-            skipped = {name for name in names if name in ignored or name.startswith('result-')}
+            skipped = {
+                name
+                for name in names
+                if name in ignored
+                or name.startswith('result-')
+                or (exclude_paths is not None and pathlib.Path(path) / name in exclude_paths)
+            }
             for name in set(names) - skipped:
                 file = pathlib.Path(path) / name
                 if file.is_symlink():
@@ -204,49 +212,45 @@ def snapshot(root: pathlib.Path) -> Generator[pathlib.Path]:
         yield target
 
 
-def validate_adapter(document: object, provider: str, source: str) -> list[Result]:
+def report_rows(document: object) -> list[object]:
     if not isinstance(document, dict):
-        raise Failure('Adapter must return schemaVersion=1 and a results array')
+        raise Failure('Report must return schemaVersion=1 and a results array')
     document = cast(dict[str, object], document)
     if (
         type(document.get('schemaVersion')) is not int
         or document.get('schemaVersion') != 1
         or not isinstance(document.get('results'), list)
     ):
-        raise Failure('Adapter must return schemaVersion=1 and a results array')
+        raise Failure('Report must return schemaVersion=1 and a results array')
     if not document['results']:
-        raise Failure('Adapter returned an empty report')
+        raise Failure('Report returned an empty inventory')
+    return cast(list[object], document['results'])
 
-    output: list[Result] = []
+
+def result_row(value: object, provider: str, source: str) -> Result:
     fields = {'name', 'state', 'current', 'compatible', 'latest', 'detail'}
+    if not isinstance(value, dict):
+        raise Failure('Report returned unsupported result fields')
+    item = cast(dict[str, object], value)
+    if item.keys() - fields:
+        raise Failure('Report returned unsupported result fields')
+    if not all(isinstance(v, str) for v in item.values()) or not item.get('name') or item.get('state') not in STATES:
+        raise Failure('Report returned an invalid result')
+    strings = cast(dict[str, str], item)
+    return Result(
+        provider,
+        strings['name'],
+        source,
+        strings['state'],
+        strings.get('current', ''),
+        strings.get('compatible', ''),
+        strings.get('latest', ''),
+        strings.get('detail', ''),
+    )
 
-    for value in cast(list[object], document['results']):
-        if not isinstance(value, dict):
-            raise Failure('Adapter returned unsupported result fields')
-        item = cast(dict[str, object], value)
-        if item.keys() - fields:
-            raise Failure('Adapter returned unsupported result fields')
-        if (
-            not all(isinstance(v, str) for v in item.values())
-            or not item.get('name')
-            or item.get('state') not in STATES
-        ):
-            raise Failure('Adapter returned an invalid result')
-        strings = cast(dict[str, str], item)
-        output.append(
-            Result(
-                provider,
-                strings['name'],
-                source,
-                strings['state'],
-                strings.get('current', ''),
-                strings.get('compatible', ''),
-                strings.get('latest', ''),
-                strings.get('detail', ''),
-            )
-        )
 
-    return output
+def validate_adapter(document: object, provider: str, source: str) -> list[Result]:
+    return [result_row(value, provider, source) for value in report_rows(document)]
 
 
 def external(provider: str, name: str, source: str, current: object, detail: str) -> Result:

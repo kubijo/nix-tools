@@ -391,7 +391,7 @@ class Projects(Fixture):
 
 class Protocol(Fixture):
     def test_registered_providers_dispatch_with_public_names(self) -> None:
-        names = {'cargo', 'composer', 'npm', 'pnpm', 'uv', 'yarn'}
+        names = {'cargo', 'composer', 'emacs', 'npm', 'pnpm', 'uv', 'yarn'}
         self.assertEqual(set(PROVIDERS), names)
         settings: dict[str, main.ProviderSettings] = {name: {'exe': name} for name in names}
         reports = {name: Mock(return_value=[common.Result(name, 'fixture', '.', 'up-to-date')]) for name in names}

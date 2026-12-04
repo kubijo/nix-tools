@@ -19,8 +19,14 @@ in
 {
   system,
   toolPkgs ? toolPkgsFor system,
-  # No default: a node tool takes the runtime this repo already has, or none at all.
+  # No default: a node tool takes the runtime
+  # this repo already has, or none at all.
   nodejs ? null,
+  emacs ? null,
+  elisp ? false,
+  commonLisp ? false,
+  scheme ? false,
+  racket ? false,
 
   name ? "repofmt",
   # On treefmt 2.5, `error` logs and still exits 0, even under `--fail-on-change`.
@@ -189,6 +195,14 @@ let
         args
         ;
     }
+    // (import ./lisp.nix { inherit lib toolPkgs emacs; } "format" {
+      inherit
+        elisp
+        commonLisp
+        scheme
+        racket
+        ;
+    })
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 
   # Subtracts before expansion, so "Cargo.toml" need only be named once.
@@ -227,7 +241,7 @@ lib.warnIf (onUnmatched == "error")
         inherit nodejs;
         outdatedEntries = lib.mapAttrsToList (
           name: spec:
-          (import ./tool-records.nix { inherit lib toolPkgs; }).metadata "format.${name}" spec.outdated
+          (import ./tool-records.nix { inherit lib toolPkgs emacs; }).metadata "format.${name}" spec.outdated
         ) (lib.filterAttrs (_: spec: (spec.outdated or null) != null) extraFormatters);
         selection = { inherit formatters excludes; };
       };

@@ -19,6 +19,7 @@ class ReleaseSource(TypedDict, total=False):
     project: str
     tags: bool
     tagPattern: str
+    archive: str
 
 
 def lookup(exe: str, settings: Mapping[str, str | bool], timeout: float) -> str:

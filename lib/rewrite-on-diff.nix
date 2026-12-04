@@ -5,6 +5,7 @@
   toolPkgs ? toolPkgsFor system,
   name,
   runtimeInputs ? [ ],
+  allowEmpty ? false,
   # Receives the quoted source and destination, and must write the destination.
   render,
 }:
@@ -31,10 +32,14 @@ toolPkgs.writeShellApplication {
 
     for src in "$@"; do
       tmp=$(mktemp)
+      trap 'rm -f -- "$tmp"' EXIT
       ${render "\"$src\"" "\"$tmp\""}
       # `cat >` rather than `mv`, to keep the original's permissions.
-      if [ -s "$tmp" ] && ! cmp -s "$tmp" "$src"; then cat "$tmp" > "$src"; fi
+      if ${
+        if allowEmpty then "true" else ''[ -s "$tmp" ]''
+      } && ! cmp -s "$tmp" "$src"; then cat "$tmp" > "$src"; fi
       rm -f "$tmp"
+      trap - EXIT
     done
   '';
 }

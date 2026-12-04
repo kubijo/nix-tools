@@ -62,6 +62,7 @@ class Adapter(TypedDict):
 
 class ProjectConfig(TypedDict):
     root: str
+    config: NotRequired[str]
 
 
 class ProviderSettings(TypedDict, total=False):
@@ -226,9 +227,12 @@ def package_project(provider: str, settings: ProviderSettings, timeout: float) -
     options = provider_options(settings)
 
     def expand(name: str, source: str, directory: Path) -> list[Job]:
+        project = settings.get('projects', {}).get(name, {'root': source})
+        selected = dict(options) | ({'config': project['config']} if 'config' in project else {})
+
         def execute() -> list[Result]:
             return attributed(
-                provider, provider, source, lambda: PROVIDERS[provider](options, directory, timeout), name
+                provider, provider, source, lambda: PROVIDERS[provider](selected, directory, timeout), name
             )
 
         return [(provider, name, source, execute)]

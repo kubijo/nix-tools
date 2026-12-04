@@ -1,0 +1,7 @@
+#!/bin/sh
+# Read only in the lint phase; Sift's preceding syntax check needs no input.
+if [ "$1" = lint ] && [ "${NIX_TOOLS_TEST_STDIN+x}" = x ]; then
+    IFS= read -r content || true
+    [ "$content" = "$NIX_TOOLS_TEST_STDIN" ] || exit 47
+fi
+exec "$NIX_TOOLS_TEST_TOOL" "$@"

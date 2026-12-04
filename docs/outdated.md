@@ -88,26 +88,89 @@ tables and plain-text rows identify projects as `provider/project`.
 For pnpm, put `${…}` credentials in a user auth file selected with `NPM_CONFIG_USERCONFIG`; pnpm ignores them in
 repository `.npmrc` files. See [pnpm authentication settings](https://pnpm.io/npmrc).
 
-| Provider        | Default | Source and limit                                                    |
-| --------------- | ------- | ------------------------------------------------------------------- |
-| `nix`           | On      | `flake.lock`; relative paths skipped, other local need adapters.    |
-| `cargo`         | Off     | `Cargo.toml`/`Cargo.lock`; Git sources need policy.                 |
-| `uv`            | Off     | `pyproject.toml`/`uv.lock`; Git/URL/path sources need policy.       |
-| `npm`           | Off     | `package-lock.json`; no compatibility claim.                        |
-| `pnpm`          | Off     | `pnpm-lock.yaml`; `wanted` is the compatible candidate.             |
-| `yarn`          | Off     | Modern `yarn.lock`; Classic rejected, unsupported locators visible. |
-| `composer`      | Off     | `composer.lock`; scripts/plugins disabled, platform policy honored. |
-| `githubActions` | Off     | Workflow refs; local skipped, dynamic refs unknown.                 |
+| Provider        | Default | Source and limit                                                     |
+| --------------- | ------- | -------------------------------------------------------------------- |
+| `nix`           | On      | `flake.lock`; relative paths skipped, other local need adapters.     |
+| `cargo`         | Off     | `Cargo.toml`/`Cargo.lock`; Git sources need policy.                  |
+| `uv`            | Off     | `pyproject.toml`/`uv.lock`; Git/URL/path sources need policy.        |
+| `npm`           | Off     | `package-lock.json`; no compatibility claim.                         |
+| `pnpm`          | Off     | `pnpm-lock.yaml`; `wanted` is the compatible candidate.              |
+| `yarn`          | Off     | Modern `yarn.lock`; Classic rejected, unsupported locators visible.  |
+| `composer`      | Off     | `composer.lock`; scripts/plugins disabled, platform policy honored.  |
+| `emacs`         | Off     | Named Eask, Eldev, or `package.el` environments; installed metadata. |
+| `githubActions` | Off     | Workflow refs; local skipped, dynamic refs unknown.                  |
 
 Nix reads the runtime lock, including uncommitted changes; `--override-input` does not rewrite it. UV omits
 `latest_version` for both current packages and failed lookups, so those rows stay `unknown` (exit 2).
 
 Native reports use disposable copies, omitting `.git`, installed environments, build outputs and caches. External or
-cyclic source symlinks fail. Use a self-contained workspace root. Source and lock files remain unchanged; native
-metadata caches may change.
+cyclic source symlinks fail. Use a self-contained workspace root. Ordinary manager writes land in the copy; native
+metadata caches may change. Eask and Eldev also execute project code; see the trust requirements below.
 
 GitHub uses runtime `GH_TOKEN` or `GITHUB_TOKEN`; exhausted API quota reports its reset time. Raw failed-command stderr
 is withheld.
+
+## Emacs packages
+
+Supply a top-level `emacs` runtime and explicitly name the environments to inspect:
+
+```nix
+emacs = pkgs.emacs-nox;
+outdated.emacs.projects = {
+  plugin = { root = "plugin"; manager = "eask"; };
+  library = { root = "library"; manager = "eldev"; };
+  editor = {
+    root = "editor";
+    manager = "packageEl";
+    packageDir = "/home/me/.emacs.d/elpa";
+    archives = {
+      gnu = "https://elpa.gnu.org/packages/";
+      melpa = "https://melpa.org/packages/";
+    };
+    archivePriorities.gnu = 100;
+    pins.example = "gnu";
+  };
+};
+```
+
+All three managers allow `archives`, `archivePriorities`, and `pins` overrides. Each supplied map replaces the manager's
+corresponding map; omission inherits project configuration. Higher archive priority wins, then the newest version within
+that priority; a package pin restricts lookup to its named archive. No archive/channel is hardcoded. `packageEl`
+requires a package directory and nonempty archives; it does not evaluate your `init.el`.
+
+Eask and Eldev read project manifests with their pinned native tools, then inspect installed descriptors for the
+selected Emacs version. Set per-project `package` or `exe` to override the manager. `packageDir` can override its
+installed-package directory too. Relative package directories must stay within the project; absolute directories are
+explicit read-only inputs. Only package descriptors are copied; installed package code and autoloads are not loaded.
+Eldev user and local configuration and Eask startup files are disabled.
+
+Enable Eask and Eldev only for trusted projects. Their manifests execute with the invoking user's filesystem and network
+permissions and inherit the process environment, including any CI credentials. Disposable copies redirect ordinary
+relative writes, and the Emacs guard blocks specific package-management commands. These mechanisms do not sandbox
+arbitrary manifest code.
+
+Declared minimum versions are not installed baselines: missing installations remain `unknown`. Built-in dependencies and
+local sources are visible skips, fixed Git revisions are pinned where the manager identifies them, and unsupported Git
+sources remain unknown. Unknown/failed lookups retain exit 2. Archive indexes are fetched afresh; a failed refresh
+cannot fall back to a cached current result. Emacs compares archive versions, including prerelease syntax; comparisons
+across MELPA timestamp and release-version channels remain unknown. No compatibility candidate is claimed. Empty
+environments produce a visible skip.
+
+For packages supplied by Nix, use an explicit release entry. It compares archive metadata without executing Eask or
+Eldev manifests:
+
+```nix
+outdated.releases.dash = {
+  package = pkgs.emacsPackages.dash; # or version/versionCommand in archive version syntax
+  provider = "elpa";
+  project = "dash";
+  archive = "https://elpa.gnu.org/packages/";
+};
+```
+
+GNU ELPA, NonGNU ELPA, MELPA, MELPA Stable, and private ELPA-compatible archives use the same interface. Existing
+Git/GitHub release entries and custom adapters remain available for other source policies. An unrelated release entry
+does not hide an unknown discovered dependency. Keep credentials in runtime configuration rather than Nix strings.
 
 ## Release entries
 
