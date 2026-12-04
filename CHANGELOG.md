@@ -8,6 +8,8 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-04
+
 ### Added
 
 - Opt-in Sift formatting and linting for Emacs Lisp, Common Lisp, Scheme, and Racket. Emacs Lisp also supports optional
