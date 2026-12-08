@@ -8,6 +8,16 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+### Changed
+
+- `just outdated` now checks upstream releases of the supported tool packages as well as Nix inputs, Python
+  dependencies, and GitHub Actions.
+- Refreshed the pinned nixpkgs and Python lockfile without raising Python dependency minimums.
+- Updated Sift to 1.45.1, debputy to 0.1.98, and the CI Nix installer action to 32.1.0.
+- Updated Buf to 1.76.0, djLint to 1.54.5, PHPStan to 2.4.0, and SQLFluff to 4.6.0 through temporary package overrides
+  that yield to nixpkgs once its versions catch up.
+- Kept PyYAML stubs below 6.0.12.20261122 for compatibility with the pinned type checker.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added

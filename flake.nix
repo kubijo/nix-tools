@@ -67,7 +67,7 @@
       toolPkgsFor =
         system:
         if lib.elem system supportedSystems then
-          nixpkgs-pinned.legacyPackages.${system}
+          nixpkgs-pinned.legacyPackages.${system}.extend (import ./nix/tool-overrides.nix)
         else
           throw "unsupported system `${system}`; nix-tools' pinned tool set supports: ${lib.concatStringsSep ", " supportedSystems}";
 
@@ -122,11 +122,7 @@
             kind = "semantic";
             description = "Python imports and declared dependencies for helpers and examples";
           };
-          outdated = {
-            enable = true;
-            githubActions = true;
-            uv = true;
-          };
+          outdated = (import ./nix/self.nix).outdated (toolPkgsFor system);
         }
       );
 

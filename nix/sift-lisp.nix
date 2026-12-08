@@ -8,12 +8,12 @@
 }:
 stdenv.mkDerivation (final: {
   pname = "sift-lisp";
-  version = "1.41.2";
+  version = "1.45.1";
   src = fetchFromGitHub {
     owner = "jjba23";
     repo = "sift";
     rev = "v${final.version}";
-    hash = "sha256-aXd4ZPkzeQ3ow7kjj+GHgh/IaVvICnfkR3KpZHlYyHI=";
+    hash = "sha256-d6weshOUeK9ijNhvv+Y4dA4RWX7cfdmVmgmMM8qAPOI=";
   };
   nativeBuildInputs = [
     guile

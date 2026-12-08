@@ -1,4 +1,10 @@
 ;;; lisp-native.el --- Isolated batch checks and formatting -*- lexical-binding: t; -*-
+;; URL: https://github.com/kubijo/nix-tools
+
+;;; Commentary:
+;; Run native Emacs checks and formatting with isolated package and cache state.
+
+;;; Code:
 (require 'json)
 (require 'bytecomp)
 (require 'cl-lib)

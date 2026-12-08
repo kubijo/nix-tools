@@ -510,6 +510,9 @@ rec {
     toolPkgs.runCommandLocal "pinned-package-access" { } ''
       test ${direct.biome} = ${toolPkgs.biome}
       test -x ${lib.getExe direct.buf}
+      # Project checks disable Turbo; the directly exported package must also start with it enabled.
+      ${lib.getExe direct.phpstan.php} -r 'exit(extension_loaded("phpstan_turbo") ? 0 : 1);'
+      ${lib.getExe direct.phpstan} --version
       touch "$out"
     '';
 
