@@ -8,6 +8,8 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
 ### Changed
 
 - Separated repository maintenance (`maintenance/`), distributed code and policies (`products/`), and tests.
