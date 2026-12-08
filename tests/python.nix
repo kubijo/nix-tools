@@ -41,10 +41,15 @@ in
     touch "$out"
   '';
 
-  coverage-cli = toolPkgs.runCommandLocal "coverage-cli" { } ''
-    ${python}/bin/python ${source}/tests/coverage_cli_test.py ${source}/lib
-    touch "$out"
-  '';
+  coverage-cli =
+    toolPkgs.runCommandLocal "coverage-cli"
+      {
+        nativeBuildInputs = [ toolPkgs.gitMinimal ];
+      }
+      ''
+        ${python}/bin/python ${source}/tests/coverage_cli_test.py ${source}/lib
+        touch "$out"
+      '';
 
   python-typing = toolPkgs.runCommandLocal "python-typing" { } ''
     cp -r ${source} work

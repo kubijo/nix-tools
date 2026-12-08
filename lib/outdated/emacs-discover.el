@@ -1,4 +1,10 @@
 ;;; emacs-discover.el --- Export dependency metadata without activating it -*- lexical-binding: t; -*-
+;; URL: https://github.com/kubijo/nix-tools
+
+;;; Commentary:
+;; Discover declared Emacs dependencies and installed package versions for audits.
+
+;;; Code:
 (require 'json)
 (require 'package)
 (require 'cl-lib)

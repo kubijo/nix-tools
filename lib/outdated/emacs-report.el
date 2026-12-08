@@ -1,4 +1,10 @@
 ;;; emacs-report.el --- Compare archive versions in a clean Emacs -*- lexical-binding: t; -*-
+;; URL: https://github.com/kubijo/nix-tools
+
+;;; Commentary:
+;; Compare installed Emacs packages with archive versions without installing them.
+
+;;; Code:
 (require 'json)
 (require 'package)
 (require 'url)

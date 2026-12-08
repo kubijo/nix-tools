@@ -442,6 +442,10 @@ Remove the custom salt-lint stdin wrapper after enabling `lint.salt`; keep basen
 untracked files or project checks with undeclared scope. This app audits selection and runs no formatter, linter or
 project test. It does not replace `validate` or `flake check` and is not automatically added to either gate.
 
+Git submodules (index mode `160000`) are omitted from per-file rows because their content belongs to another repository.
+They require no coverage exception and produce neither `missing-file` nor `flake-source` gaps, even when absent or
+represented by an empty directory in `src`. Deleted tracked regular files still report `missing-file`.
+
 ```nix
 coverage = {
   required = [ "format" "lint" ]; # optionally add "tests"
@@ -689,6 +693,12 @@ and do not export `project.checks`.
 
 Keep `nixpkgs-pinned` independent of the consumer's nixpkgs: tool versions and shipped configs are tested together. Use
 `toolPkgs` for a deliberate per-project override.
+
+The default tool set also applies the temporary release overrides in `nix/tool-overrides.nix`. Each override yields to
+nixpkgs when its packaged version catches up; explicit `toolPkgs` arguments remain untouched.
+
+Consumers keep the versions recorded in their own `flake.lock` until they explicitly update the nix-tools input.
+Updating nix-tools can change formatter output and lint rules; it does not require updating the consumer's own nixpkgs.
 
 Formatter commands and declared configuration inputs must participate in treefmt's cache key. Built-in adapters handle
 this; custom formatters declare additional inputs through `cacheInputs`. Hiding a mutable config inside a wrapper can

@@ -132,7 +132,13 @@ def report(config: Config) -> Audit:
     git_root = pathlib.Path(os.fsdecode(command(['git', 'rev-parse', '--show-toplevel'])).strip())
     if git_root != root:
         raise ValueError('coverage treeRootFile must identify the Git worktree root')
-    tracked = paths(['git', 'ls-files', '--cached', '-z'])
+    # Gitlinks belong to other repositories,
+    # regardless of their worktree or source contents.
+    tracked = {
+        os.fsdecode(record.split(b'\t', 1)[1])
+        for record in command(['git', 'ls-files', '--stage', '-z']).split(b'\0')
+        if record and not record.startswith(b'160000 ')
+    }
     untracked = paths(['git', 'ls-files', '--others', '--exclude-standard', '-z'])
     ignored = paths(['git', 'ls-files', '--others', '--ignored', '--exclude-standard', '-z'])
     rows: dict[str, FileRow] = {

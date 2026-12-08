@@ -1,4 +1,10 @@
 ;;; emacs-guard.el --- Prevent dependency installation during reports -*- lexical-binding: t; -*-
+;; URL: https://github.com/kubijo/nix-tools
+
+;;; Commentary:
+;; Guard package operations while dependency reports inspect project metadata.
+
+;;; Code:
 (defun nix-tools-outdated-no-install (&rest _args)
   (error "Dependency installation is disabled during outdated reports"))
 (dolist (function '(package-install package-install-file package-install-from-buffer

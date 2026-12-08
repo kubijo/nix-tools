@@ -20,6 +20,10 @@ nix run .#outdated -- --root /path/to/project --no-color
 
 The command finds `treeRootFile` upward. It runs online, outside cached `checks` and `validate`.
 
+In this repository, `just outdated` also compares supported tool packages against their upstream releases using the
+explicit inventory in `nix/self.nix`. Versions come from the pinned packages, including tools not enabled on this
+repository's files. Consumer flakes retain their own inventory configuration; this catalogue is not added automatically.
+
 ## Results and failure behavior
 
 | Exit | Meaning                                                                                |

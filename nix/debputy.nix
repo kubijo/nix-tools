@@ -7,12 +7,12 @@
 }:
 python3Packages.buildPythonApplication rec {
   pname = "debputy";
-  version = "0.1.95";
+  version = "0.1.98";
   pyproject = true;
   src = fetchurl {
     # Debian's rolling mirror removes superseded releases; the snapshot preserves this pin.
-    url = "https://snapshot.debian.org/archive/debian/20260906T144454Z/pool/main/d/debputy/debputy_${version}.tar.xz";
-    sha256 = "2d2e276f6290cf18fd8b02764f61ad6ecff9540a67fbe8ee50d71a7067f58f15";
+    url = "https://snapshot.debian.org/archive/debian/20261029T023102Z/pool/main/d/debputy/debputy_${version}.tar.xz";
+    sha256 = "bb1f8f68c9825b76f1f9b4545f22ae4b5c08f72f9e0ef8592dc125f32164cc27";
   };
   build-system = [ python3Packages.hatchling ];
   dependencies = with python3Packages; [
