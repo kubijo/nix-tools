@@ -20,9 +20,10 @@ nix run .#outdated -- --root /path/to/project --no-color
 
 The command finds `treeRootFile` upward. It runs online, outside cached `checks` and `validate`.
 
-In this repository, `just outdated` also compares supported tool packages against their upstream releases using the
-explicit inventory in `nix/self.nix`. Versions come from the pinned packages, including tools not enabled on this
-repository's files. Consumer flakes retain their own inventory configuration; this catalogue is not added automatically.
+In this repository, `just dev outdated` also compares supported tool packages against their upstream releases using the
+explicit inventory in `maintenance/outdated.nix`. Versions come from the pinned packages, including tools not enabled on
+this repository's files. Consumer flakes retain their own inventory configuration; this catalogue is not added
+automatically.
 
 ## Results and failure behavior
 
@@ -44,12 +45,12 @@ Schema 2 adds `project`: the configured name, `default` for legacy package-manag
 Dependency names and project-relative `source` values are unchanged; use `(provider, project, name, source)` to identify
 rows across projects. JSON consumers must accept schema 2. Custom adapters still return schema 1.
 
-TTY output has compact bordered tables, live progress, and known public release/ref links. Pipes, CI, and coding agents
-get terse plain text. Agent detection checks nonempty `CLAUDECODE`, `CURSOR_AGENT`, `GEMINI_CLI`, `CODEX_THREAD_ID`,
-`OPENCODE`, `IN_CLANKER`, or `in-clanker`. JSON retains full values. `NO_COLOR` or `--no-color` disables ANSI and live
-progress; `FORCE_COLOR=1` overrides color and plain-output heuristics, while `FORCE_COLOR=0` disables color. Live
-progress still requires a human TTY. Terse output puts the verdict last. Results keep configured order even when jobs
-finish out of order.
+Rich detects terminal capabilities. Terminal output has compact bordered tables and public release/ref links;
+interactive terminals also show live progress. Pipes get terse plain text. `TTY_COMPATIBLE=0` requests plain output, and
+`TTY_INTERACTIVE=0` disables progress. `NO_COLOR=1` or `--no-color` disables ANSI, including when `FORCE_COLOR` is set.
+Rich treats any nonempty `FORCE_COLOR` value as a request for terminal output; use `TTY_COMPATIBLE=0` to disable it.
+JSON always retains full values without styling. Terse output puts the verdict last. Results keep configured order even
+when jobs finish out of order.
 
 ## Configuration
 

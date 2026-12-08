@@ -7,7 +7,7 @@
 }:
 let
   inherit (builtins) deepSeq toJSON tryEval;
-  djlint = import ../lib/djlint.nix { inherit lib toolPkgs; };
+  djlint = import ../products/lib/djlint.nix { inherit lib toolPkgs; };
   inherit (djlint) profiles;
   project =
     args:
@@ -253,8 +253,8 @@ in
         mkdir "$out"
         export COVERAGE_FILE="$TMPDIR/.coverage"
         status=0
-        python -m coverage run --branch --parallel-mode --include=${../lib/djlint.py} \
-          ${./djlint_adapter_test.py} ${../lib/djlint.py} ${lib.getExe toolPkgs.djlint} -v || status=$?
+        python -m coverage run --branch --parallel-mode --include=${../products/lib/djlint.py} \
+          ${./djlint_adapter_test.py} ${../products/lib/djlint.py} ${lib.getExe toolPkgs.djlint} -v || status=$?
         python -m coverage combine
         python -m coverage report --show-missing --fail-under=100 > "$out/coverage.txt" || status=1
         cat "$out/coverage.txt"

@@ -10,7 +10,14 @@ for this library `nix flake update` is a semantic change.
 
 ### Changed
 
-- `just outdated` now checks upstream releases of the supported tool packages as well as Nix inputs, Python
+- Separated repository maintenance (`maintenance/`), distributed code and policies (`products/`), and tests.
+- Moved development and release orchestration into strictly typed Python, using the locked uv2nix environment and Rich
+  output. Release tags preserve Markdown headings in their notes.
+- Downstream Python CLIs use Rich terminal detection and output. `NO_COLOR=1` takes precedence over `FORCE_COLOR`; use
+  `TTY_COMPATIBLE=0` for plain output and `TTY_INTERACTIVE=0` to suppress progress.
+- Development and test recipes now live under `just dev`, and releasing uses `just release tag LEVEL`. Bare
+  `just validate` remains a shortcut for the development validation gate.
+- `just dev outdated` now checks upstream releases of the supported tool packages as well as Nix inputs, Python
   dependencies, and GitHub Actions.
 - Refreshed the pinned nixpkgs and Python lockfile without raising Python dependency minimums.
 - Updated Sift to 1.45.1, debputy to 0.1.98, and the CI Nix installer action to 32.1.0.

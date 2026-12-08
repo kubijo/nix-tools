@@ -8,10 +8,10 @@
 }:
 let
   source = lib.fileset.toSource {
-    root = ../lib;
+    root = ../products/lib;
     fileset = lib.fileset.unions [
-      ../lib/outdated
-      ../lib/terminal_env.py
+      ../products/lib/outdated
+      ../products/lib/terminal_env.py
     ];
   };
   inherit (builtins) deepSeq tryEval toJSON;
@@ -45,14 +45,14 @@ let
         version = "2.5.14";
         provider = "npm";
         project = "@biomejs/biome";
-        reporter = lib.getExe (import ../lib/outdated-node.nix { inherit lib toolPkgs; });
+        reporter = lib.getExe (import ../products/lib/outdated-node.nix { inherit lib toolPkgs; });
       }
       {
         name = "lychee";
         version = "0.24.2";
         provider = "crates";
         project = "lychee";
-        reporter = lib.getExe (import ../lib/outdated-node.nix { inherit lib toolPkgs; });
+        reporter = lib.getExe (import ../products/lib/outdated-node.nix { inherit lib toolPkgs; });
       }
     ];
     nix = lib.getExe toolPkgs.nix;
@@ -68,8 +68,8 @@ let
     );
     uv = lib.getExe toolPkgs.uv;
     npm = lib.getExe' toolPkgs.nodejs "npm";
-    npmReporter = lib.getExe (import ../lib/outdated-node.nix { inherit lib toolPkgs; });
-    semver = lib.getExe (import ../lib/outdated-node.nix { inherit lib toolPkgs; });
+    npmReporter = lib.getExe (import ../products/lib/outdated-node.nix { inherit lib toolPkgs; });
+    semver = lib.getExe (import ../products/lib/outdated-node.nix { inherit lib toolPkgs; });
     cargoMetadata = lib.getExe toolPkgs.cargo;
     pnpm = lib.getExe toolPkgs.pnpm;
     yarn = lib.getExe toolPkgs.yarn-berry;

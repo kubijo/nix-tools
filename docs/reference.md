@@ -239,8 +239,9 @@ without installing dependencies. Missing config or Python executables fail; gene
 The tool is pinned; optional fields are `package`, `exe` (takes precedence), `outdated` and `reporter`. Declare coverage
 as `lint:basedpyright-<name>`.
 
-`reporter = "rich"` adds relative locations and terminal hyperlinks using a separate pinned runtime. Pipes and agents
-get plain text unless color is forced. The default is `"native"`.
+`reporter = "rich"` adds relative locations and terminal hyperlinks using the locked Python runtime. Rich detects
+terminal capabilities; pipes get plain text. `TTY_COMPATIBLE=0` requests plain output from a terminal and `NO_COLOR=1`
+disables styling even when `FORCE_COLOR` is set. The default is `"native"`.
 
 ## PHP type checks
 
@@ -694,8 +695,8 @@ and do not export `project.checks`.
 Keep `nixpkgs-pinned` independent of the consumer's nixpkgs: tool versions and shipped configs are tested together. Use
 `toolPkgs` for a deliberate per-project override.
 
-The default tool set also applies the temporary release overrides in `nix/tool-overrides.nix`. Each override yields to
-nixpkgs when its packaged version catches up; explicit `toolPkgs` arguments remain untouched.
+The default tool set also applies the temporary release overrides in `products/packages/tool-overrides.nix`. Each
+override yields to nixpkgs when its packaged version catches up; explicit `toolPkgs` arguments remain untouched.
 
 Consumers keep the versions recorded in their own `flake.lock` until they explicitly update the nix-tools input.
 Updating nix-tools can change formatter output and lint rules; it does not require updating the consumer's own nixpkgs.

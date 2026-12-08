@@ -390,7 +390,7 @@ in
   php-debian-schema =
     let
       fails = args: !(tryEval (deepSeq (project args).apps true)).success;
-      schemas = import ../lib/options.nix { inherit lib; };
+      schemas = import ../products/lib/options.nix { inherit lib; };
       poisoned = toolPkgs // {
         mago = throw "disabled PHP reached Mago";
         callPackage = throw "disabled Debian reached its package";
@@ -400,7 +400,7 @@ in
         callPackage = _: _: mockDebian;
       };
       debianChecker =
-        (import ../lib/checker.nix {
+        (import ../products/lib/checker.nix {
           inherit lib;
           toolPkgsFor = _: toolPkgs;
         })

@@ -18,12 +18,12 @@ let
   toolPkgsFor = _: toolPkgs;
   harness = import ./harness.nix {
     inherit lib system toolPkgs;
-    mkFormatter = import ../lib/formatter.nix {
+    mkFormatter = import ../products/lib/formatter.nix {
       inherit lib nix-gritql toolPkgsFor;
     };
-    mkChecker = import ../lib/checker.nix { inherit lib toolPkgsFor; };
-    mkValidate = import ../lib/validate.nix { inherit lib toolPkgsFor; };
-    configure = import ../lib/configure.nix {
+    mkChecker = import ../products/lib/checker.nix { inherit lib toolPkgsFor; };
+    mkValidate = import ../products/lib/validate.nix { inherit lib toolPkgsFor; };
+    configure = import ../products/lib/configure.nix {
       inherit
         lib
         nix-gritql

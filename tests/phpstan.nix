@@ -118,7 +118,7 @@ let
   );
   checker =
     args:
-    (import ../lib/checker.nix {
+    (import ../products/lib/checker.nix {
       inherit lib;
       toolPkgsFor = _: toolPkgs;
     })
@@ -126,7 +126,7 @@ let
 in
 {
   phpstan-runner = toolPkgs.runCommandLocal "phpstan-runner" { } ''
-    ${toolPkgs.python3}/bin/python ${./phpstan_runner_test.py} ${../lib}
+    ${import ../products/lib/runtime-python.nix toolPkgs}/bin/python ${./phpstan_runner_test.py} ${../products/lib}
     touch "$out"
   '';
 

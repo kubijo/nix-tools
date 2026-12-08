@@ -9,7 +9,7 @@ let
   source = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
-      ../lib
+      ../products/lib
       ./emacs_test.py
       ./lisp_test.py
     ];
@@ -76,7 +76,7 @@ let
       native = programs {
         format.elisp = {
           backend = "elisp-autofmt";
-          configFile = ../conf/elisp.el;
+          configFile = ../products/conf/elisp.el;
         };
         lint.elisp.native.byteCompile = true;
       };
@@ -93,7 +93,7 @@ let
     }
   );
   emacs = toolPkgs.emacs-nox;
-  managerSettings = import ../lib/outdated-emacs.nix { inherit lib toolPkgs emacs; } {
+  managerSettings = import ../products/lib/outdated-emacs.nix { inherit lib toolPkgs emacs; } {
     projects = {
       eask = {
         root = "eask";
@@ -191,7 +191,7 @@ assert
       true
   )).success;
 assert
-  (import ../lib/tool-records.nix { inherit lib toolPkgs emacs; }).metadata "example" {
+  (import ../products/lib/tool-records.nix { inherit lib toolPkgs emacs; }).metadata "example" {
     provider = "elpa";
     project = "example";
     archive = "https://elpa.gnu.org/packages/";
@@ -204,7 +204,7 @@ assert
   '';
   outdated-emacs = toolPkgs.runCommandLocal "outdated-emacs" { } ''
     export NIX_TOOLS_EMACS_CLIENTS=${clients}
-    ${python}/bin/python ${source}/tests/emacs_test.py ${lib.getExe emacs} ${source}/lib -v
+    ${python}/bin/python ${source}/tests/emacs_test.py ${lib.getExe emacs} ${source}/products/lib -v
     touch "$out"
   '';
 }

@@ -263,6 +263,26 @@ in
 byMode true
 // byMode false
 // {
+  runner-safety =
+    let
+      python = import ../products/lib/runtime-python.nix toolPkgs;
+      source = lib.fileset.toSource {
+        root = ../products/lib;
+        fileset = lib.fileset.unions [
+          ../products/lib/format_adapter.py
+          ../products/lib/grit_aggregate.py
+          ../products/lib/structural.py
+          ../products/lib/terminal_env.py
+        ];
+      };
+      tool = toolPkgs.writeShellScript "runner-test-tool" ''
+        exec ${python}/bin/python -E -s ${./runner_tool.py} "$@"
+      '';
+    in
+    toolPkgs.runCommandLocal "runner-safety" { } ''
+      ${python}/bin/python ${./runner_safety_test.py} ${source} ${lib.getExe toolPkgs.fd} ${tool}
+      touch "$out"
+    '';
   runner-invalid-search-root = test "runner-invalid-search-root" ''
     check=${
       (project {

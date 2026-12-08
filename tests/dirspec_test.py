@@ -506,9 +506,9 @@ class CommandLine(Fixture):
         report = self.check({'.': {}})
         for variables, expect_color in (
             ({'FORCE_COLOR': '1'}, True),
-            ({'FORCE_COLOR': '1', 'NO_COLOR': '1', 'CI': 'true'}, True),
+            ({'FORCE_COLOR': '1', 'NO_COLOR': '1', 'CI': 'true'}, False),
             ({'NO_COLOR': '1'}, False),
-            ({'CI': 'true'}, False),
+            ({'TTY_COMPATIBLE': '0'}, False),
         ):
             with self.subTest(variables=variables), patch.dict(os.environ, variables, clear=True):
                 with contextlib.redirect_stdout(Terminal()) as output:

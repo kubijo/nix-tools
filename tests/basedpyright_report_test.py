@@ -20,7 +20,6 @@ from rich.text import Text
 
 REPORTER = pathlib.Path(sys.argv.pop(1)).resolve()
 sys.path.insert(0, str(REPORTER.parent))
-from terminal_env import AGENT_ENVS
 
 MODULE = cast(dict[str, object], runpy.run_path(str(REPORTER)))
 render = cast(Callable[[dict[str, object], pathlib.Path], None], MODULE['render'])
@@ -61,18 +60,12 @@ class Renderer(unittest.TestCase):
         self.assertIn('1 errors, 1 warnings, 1 notes', output)
         self.assertNotIn('\x1b[', output)
 
-    def test_tty_clanker_and_force(self) -> None:
+    def test_rich_terminal_controls(self) -> None:
         self.assertIn('\x1b[', self.output({}, tty=True))
-        self.assertEqual(self.output({}, tty=True).count('src/app.py'), 2)
-        for marker in AGENT_ENVS:
-            with self.subTest(marker=marker):
-                output = self.output({marker: '1'}, tty=True)
-                self.assertNotIn('\x1b[', output)
-                self.assertEqual(output.count('src/app.py'), 2)
-        for flag in ('FORCE_COLOR', 'CLICOLOR_FORCE'):
-            with self.subTest(flag=flag):
-                self.assertIn('\x1b[', self.output({flag: '1', 'NO_COLOR': '1', 'IN_CLANKER': '1'}))
-                self.assertNotIn('\x1b[', self.output({flag: '0', 'IN_CLANKER': '1'}, tty=True))
+        self.assertEqual(self.output({}, tty=True).count('src/app.py'), 4)
+        self.assertIn('\x1b[', self.output({'FORCE_COLOR': '1'}))
+        self.assertNotIn('\x1b[', self.output({'FORCE_COLOR': '1', 'NO_COLOR': '1'}))
+        self.assertNotIn('\x1b[', self.output({'TTY_COMPATIBLE': '0'}, tty=True))
         self.assertNotIn('\x1b[', self.output({'NO_COLOR': '1'}, tty=True))
 
     def test_pretty_locations_spacing_and_wrapping(self) -> None:
@@ -98,16 +91,14 @@ class Renderer(unittest.TestCase):
             ['zed://file/project/src/app.py:7:3', 'zed://file/project/src/app.py', 'zed://file/shared/helper.py'],
         )
         for env, tty in (
-            ({}, True),
             ({'TERM_PROGRAM': 'zed'}, False),
-            ({'TERM_PROGRAM': 'zed', 'IN_CLANKER': '1'}, True),
+            ({'TTY_COMPATIBLE': '0'}, True),
             ({'TERM_PROGRAM': 'zed', 'NO_COLOR': '1'}, True),
-            ({'TERM_PROGRAM': 'zed', 'FORCE_HYPERLINK': '0'}, True),
             ({'TERM': 'dumb'}, True),
         ):
             with self.subTest(env=env, tty=tty):
                 self.assertNotIn('\x1b]8;', self.output(env, tty=tty))
-        self.assertIn(';file:///project/src/app.py\x1b\\', self.output({'FORCE_HYPERLINK': '1'}, tty=True))
+        self.assertIn(';file:///project/src/app.py\x1b\\', self.output({}, tty=True))
         diagnostic = {'file': '/project/src/a b#c.py', 'severity': 'error', 'message': 'Example'}
         with patch.dict(REPORT, {'generalDiagnostics': [diagnostic]}):
             output = self.output({'TERM_PROGRAM': 'zed'}, tty=True)
