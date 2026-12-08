@@ -67,11 +67,13 @@
       toolPkgsFor =
         system:
         if lib.elem system supportedSystems then
-          nixpkgs-pinned.legacyPackages.${system}.extend (import ./nix/tool-overrides.nix)
+          (nixpkgs-pinned.legacyPackages.${system}.extend (import ./products/packages/tool-overrides.nix))
+          .extend
+            (final: _: { nix-tools-python = (pythonEnvsFor final).runtime; })
         else
           throw "unsupported system `${system}`; nix-tools' pinned tool set supports: ${lib.concatStringsSep ", " supportedSystems}";
 
-      api = import ./lib {
+      api = import ./products/lib {
         inherit
           lib
           nix-gritql
@@ -83,46 +85,11 @@
 
       dirspec = eachSystem (system: (api.packagesFor (toolPkgsFor system)).dirspec);
 
-      # Consumed exactly as a consumer would, so the published entrypoint is the tested one.
       project = eachSystem (
         system:
-        api.configure {
-          inherit system;
-          src = self;
-          inherit (import ./nix/self.nix) exclude;
-          format = {
-            elisp = true;
-            python.configFile = ./pyproject.toml;
-            javascript = true;
-            whitespace.includes = [
-              "conf/editorconfig"
-              "tests/conf/editorconfig"
-              "tests/conf/editorconfig-sections"
-            ];
-          };
-          lint = {
-            elisp.configFile = (toolPkgsFor system).writeText "sift-lint.yaml" "severity: error\ndownload-sources: false\n";
-            python.configFile = ./pyproject.toml;
-            deptry.projects.nix-tools.sourceRoots = [
-              "lib"
-              "lib/outdated"
-              "examples"
-            ];
-            javascript = true;
-          };
-          coverage.projectChecks."lint:deptry-nix-tools" = {
-            includes = [
-              "lib/**/*.py"
-              "examples/**/*.py"
-            ];
-            exclude = [
-              "lib/debian-tool.py"
-              "lib/whitespace.py"
-            ];
-            kind = "semantic";
-            description = "Python imports and declared dependencies for helpers and examples";
-          };
-          outdated = (import ./nix/self.nix).outdated (toolPkgsFor system);
+        import ./maintenance/project.nix {
+          inherit self api system;
+          toolPkgs = toolPkgsFor system;
         }
       );
 
@@ -169,6 +136,10 @@
       devShells = eachSystem (system: {
         default = (toolPkgsFor system).mkShellNoCC {
           packages = project.${system}.packages ++ [
+            (import ./maintenance/package.nix {
+              toolPkgs = toolPkgsFor system;
+              python = (pythonEnvsFor (toolPkgsFor system)).dev;
+            })
             dirspec.${system}
             (toolPkgsFor system).just
             (toolPkgsFor system).uv

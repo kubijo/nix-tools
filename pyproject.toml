@@ -32,9 +32,9 @@ target-version = "py314"
 quote-style = "single"
 
 [tool.deptry]
-known_first_party = ["terminal_env"]
+known_first_party = ["terminal_env", "nix_tools_maintenance"]
 # These adapters use separate Python environments supplied by Nix.
-extend_exclude = ["^lib/(debian-tool|whitespace)[.]py$"]
+extend_exclude = ["^products/lib/(debian-tool|whitespace)[.]py$"]
 
 [tool.deptry.package_module_name_map]
 pyyaml = "yaml"
@@ -45,9 +45,9 @@ failOnWarnings = true
 enableTypeIgnoreComments = false
 pythonVersion = "3.14"
 pythonPlatform = "All"
-include = ["lib", "tests", "examples"]
+include = ["maintenance", "products", "tests", "examples"]
 # Fixtures contain deliberate syntax, import, and dependency errors.
 exclude = ["tests/fixtures"]
-extraPaths = ["lib", "lib/outdated"]
+extraPaths = ["maintenance", "products/lib", "products/lib/outdated"]
 # Stubs for tools with separate Nix runtimes.
 stubPath = "tests/typing_stubs"

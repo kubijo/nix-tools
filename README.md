@@ -76,6 +76,41 @@ Emacs Lisp, Common Lisp, Scheme, and Racket have optional formatting and linting
 Emacs tooling. See [Lisp tooling](docs/reference.md#lisp-tooling) and
 [Emacs package updates](docs/outdated.md#emacs-packages).
 
+## Development
+
+Run `just` to list all recipes, including those inside modules. Use `just dev` or `just release` to list one module.
+
+```sh
+just dev format
+just dev outdated --json
+just validate # same as just dev validate
+just dev test-list
+just dev test coverage-cli
+just dev update-goldens # regenerate fixture output; review the diff
+just release tag patch  # validates, then asks before committing and tagging
+```
+
+Releasing shows the version change, branch, tag, and changelog notes before confirmation. After creating the release, it
+prints the commit and the command to push it with its annotated tag.
+
+Repository layout:
+
+| Directory            | Contents                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `maintenance/`       | Typed Python development/release commands, shared Just setup, and this repository's check and dependency inventory configuration |
+| `products/lib/`      | Distributed Nix API, tool adapters, and downstream CLIs                                                                          |
+| `products/conf/`     | Default policies shipped to consumers                                                                                            |
+| `products/packages/` | Distributed package definitions and tool overrides                                                                               |
+| `tests/`             | Product and maintenance tests, typing stubs, and fixtures                                                                        |
+| `nix/`               | Shared uv2nix environment construction                                                                                           |
+| `docs/`, `examples/` | Consumer documentation and runnable examples                                                                                     |
+
+Just imports shared setup from `maintenance/just/common.just`; its recipes call the maintenance package in the locked
+uv2nix development environment. The maintenance executable is supplied only by this repository's development shell. It
+loads scripts from the checkout, so edits take effect in an existing shell. `just dev update` calls Nix directly to
+allow replacing broken tool pins. Python maintenance and product code are checked with basedpyright's strictest
+settings.
+
 ## Reference
 
 - [Tools, options and exclusions](docs/reference.md)

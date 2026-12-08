@@ -29,7 +29,7 @@ import releases
 import sources
 from providers import PROVIDERS, cargo, composer, npm, pnpm, uv, yarn
 from providers.contract import ProviderConfig
-from terminal_env import AGENT_ENVS
+from terminal_env import output_console
 
 
 class Terminal(io.StringIO):
@@ -522,13 +522,13 @@ class Protocol(Fixture):
                 _ = main.report([row], False)
             self.assertNotIn('\x1b', output.getvalue())
 
-    def test_force_color_overrides_no_color_and_nonterminal_heuristics(self) -> None:
+    def test_rich_color_controls(self) -> None:
         row = common.Result('uv', 'package', 'uv.lock', 'unknown', '1.0')
         for environment, no_color, styled in (
-            ({'FORCE_COLOR': '1', 'NO_COLOR': '1', 'TERM': 'dumb', 'CI': '1'}, True, True),
+            ({'FORCE_COLOR': '1', 'NO_COLOR': '1', 'TERM': 'dumb', 'CI': '1'}, True, False),
             ({'FORCE_COLOR': '0', 'NO_COLOR': '1', 'TERM': 'xterm-256color'}, False, False),
-            ({'FORCE_COLOR': '0', 'TERM': 'xterm-256color'}, False, False),
-            ({'FORCE_COLOR': '1', 'TERM': 'dumb'}, False, True),
+            ({'TTY_COMPATIBLE': '0', 'TERM': 'xterm-256color'}, False, False),
+            ({'FORCE_COLOR': '1', 'TERM': 'xterm'}, False, True),
             ({'TERM': 'xterm-256color'}, False, False),
         ):
             with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True):
@@ -536,29 +536,22 @@ class Protocol(Fixture):
                     self.assertEqual(main.report([row], False, no_color), 2)
                 self.assertEqual('\x1b[' in output.getvalue(), styled)
 
-    def test_agent_markers_select_terse_output_even_on_a_tty(self) -> None:
+    def test_rich_controls_plain_output_and_progress(self) -> None:
         row = common.Result('tools', 'tool', '.', 'outdated', '1', latest='2')
-        for marker in AGENT_ENVS:
-            with self.subTest(marker=marker), patch.dict(os.environ, {marker: '1', 'TERM': 'xterm'}, clear=True):
-                output = Terminal()
-                with contextlib.redirect_stdout(output):
-                    self.assertEqual(main.report([row], False), 1)
-                    self.assertEqual(main.output_mode(False), (False, False, False))
-                self.assertIn('tools: outdated tool 1 → 2', output.getvalue())
-                self.assertNotIn('│', output.getvalue())
-                self.assertNotIn('\x1b', output.getvalue())
-
-        with (
-            patch.dict(os.environ, {'CODEX_THREAD_ID': '', 'TERM': 'xterm'}, clear=True),
-            contextlib.redirect_stdout(Terminal()),
-        ):
-            self.assertEqual(main.output_mode(False), (True, True, False))
-        with patch.dict(os.environ, {'CODEX_THREAD_ID': 'thread', 'FORCE_COLOR': '1', 'TERM': 'xterm'}, clear=True):
+        with patch.dict(os.environ, {'TTY_COMPATIBLE': '0'}, clear=True):
             output = Terminal()
             with contextlib.redirect_stdout(output):
                 self.assertEqual(main.report([row], False), 1)
-            self.assertIn('│', output.getvalue())
-            self.assertIn('\x1b[', output.getvalue())
+            self.assertIn('tools: outdated tool 1 → 2', output.getvalue())
+            self.assertNotIn('│', output.getvalue())
+            self.assertNotIn('\x1b', output.getvalue())
+        with (
+            patch.dict(os.environ, {'TTY_INTERACTIVE': '0', 'TERM': 'xterm'}, clear=True),
+            contextlib.redirect_stdout(Terminal()),
+        ):
+            console = output_console()
+            self.assertTrue(console.is_terminal)
+            self.assertFalse(console.is_interactive)
 
     def test_snapshot_preserves_files_and_rejects_links(self) -> None:
         original = self.write('manifest', 'original')
@@ -1284,7 +1277,7 @@ class EdgeCases(Fixture):
             self.assertNotIn('\x1b]8;;', output.getvalue())
             self.assertNotIn('version_url', output.getvalue())
             output = Terminal()
-            with patch.dict(os.environ, {'CI': '1'}), contextlib.redirect_stdout(output):
+            with patch.dict(os.environ, {'TTY_COMPATIBLE': '0'}), contextlib.redirect_stdout(output):
                 self.assertEqual(main.report([row], False), 1)
             self.assertNotIn('\x1b]8;;', output.getvalue())
             output = Terminal()
@@ -1294,7 +1287,7 @@ class EdgeCases(Fixture):
             output = Terminal()
             with patch.dict(os.environ, {'NO_COLOR': '1', 'FORCE_COLOR': '1'}), contextlib.redirect_stdout(output):
                 self.assertEqual(main.report([row], False), 1)
-            self.assertIn(';' + url + '\x1b\\', output.getvalue())
+            self.assertNotIn('\x1b', output.getvalue())
         no_old = common.Result('releases', 'tool', '.', 'outdated', '1.0', latest='2.0', version_url=url)
         cell = main.version_cell(no_old, True)
         self.assertEqual(

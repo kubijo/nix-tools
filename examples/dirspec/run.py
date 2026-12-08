@@ -11,8 +11,9 @@ from typing import Literal, cast
 import tyro
 from rich.text import Text
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'products/lib'))
 import dirspec
+from terminal_env import output_console
 
 HERE = Path(__file__).resolve().parent
 type Case = Literal[
@@ -41,7 +42,7 @@ SCENARIOS: dict[Case, Scenario] = {
 
 def run_example(case: Case, number: int, total: int) -> bool:
     scenario = SCENARIOS[case]
-    console = dirspec.output_console()
+    console = output_console()
     console.print()
     console.rule(Text(f'Example {number}/{total}: {case}', style='bold'), style='dim', align='left')
     console.print(Text(scenario.description))

@@ -121,7 +121,7 @@ let
   });
   checker =
     args:
-    (import ../lib/checker.nix {
+    (import ../products/lib/checker.nix {
       inherit lib;
       toolPkgsFor = _: toolPkgs;
     })
@@ -145,7 +145,7 @@ in
   deptry-sandbox-lint = configured.checks.linting;
   deptry-schema =
     let
-      schemas = import ../lib/options.nix { inherit lib; };
+      schemas = import ../products/lib/options.nix { inherit lib; };
       rejects = value: !(tryEval (deepSeq (checker { deptry = value; }).selection true)).success;
       metadata =
         (checker {

@@ -9,15 +9,19 @@ let
     root = ../.;
     fileset = lib.fileset.unions [
       ../pyproject.toml
-      (lib.fileset.fileFilter (file: file.hasExt "py" || file.hasExt "pyi") ../lib)
+      ../justfile
+      ../maintenance/just
+      (lib.fileset.fileFilter (file: file.hasExt "py") ../maintenance)
+      (lib.fileset.fileFilter (file: file.hasExt "py" || file.hasExt "pyi") ../products/lib)
       (lib.fileset.fileFilter (file: file.hasExt "py" || file.hasExt "pyi") ../examples)
       (lib.fileset.difference (lib.fileset.fileFilter (
         file: file.hasExt "py" || file.hasExt "pyi"
       ) ./.) ./fixtures)
     ];
   };
+  maintenanceLauncher = import ../maintenance/package.nix { inherit toolPkgs python; };
   checker =
-    (import ../lib/checker.nix {
+    (import ../products/lib/checker.nix {
       inherit lib;
       toolPkgsFor = _: toolPkgs;
     })
@@ -36,8 +40,22 @@ let
       };
 in
 {
+  maintenance-cli =
+    toolPkgs.runCommandLocal "maintenance-cli"
+      {
+        nativeBuildInputs = [
+          toolPkgs.gitMinimal
+          toolPkgs.just
+        ];
+      }
+      ''
+        ${python}/bin/python ${source}/tests/maintenance/commands_test.py
+        ${python}/bin/python ${source}/tests/maintenance/just_test.py ${lib.getExe maintenanceLauncher}
+        touch "$out"
+      '';
+
   basedpyright-report = toolPkgs.runCommandLocal "basedpyright-report" { } ''
-    ${python}/bin/python ${./basedpyright_report_test.py} ${source}/lib/basedpyright_report.py
+    ${python}/bin/python ${./basedpyright_report_test.py} ${source}/products/lib/basedpyright_report.py
     touch "$out"
   '';
 
@@ -47,7 +65,7 @@ in
         nativeBuildInputs = [ toolPkgs.gitMinimal ];
       }
       ''
-        ${python}/bin/python ${source}/tests/coverage_cli_test.py ${source}/lib
+        ${python}/bin/python ${source}/tests/coverage_cli_test.py ${source}/products/lib
         touch "$out"
       '';
 

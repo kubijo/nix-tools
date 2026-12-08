@@ -8,8 +8,8 @@ let
   source = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
-      ../lib/dirspec.py
-      ../lib/terminal_env.py
+      ../products/lib/dirspec.py
+      ../products/lib/terminal_env.py
       ./dirspec_test.py
       ../examples/dirspec
     ];
@@ -24,7 +24,7 @@ let
 in
 {
   dirspec = toolPkgs.runCommandLocal "dirspec-tests" { } ''
-    ${python}/bin/python ${source}/tests/dirspec_test.py ${source}/lib
+    ${python}/bin/python ${source}/tests/dirspec_test.py ${source}/products/lib
     touch "$out"
   '';
 

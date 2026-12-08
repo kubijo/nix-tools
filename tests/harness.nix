@@ -220,7 +220,7 @@ rec {
   # ships is noticed by nobody.
   biomeConfig = toolPkgs.runCommandLocal "biome-config" { } ''
     mkdir work && cd work
-    cp ${../conf/biome.json} biome.json
+    cp ${../products/conf/biome.json} biome.json
     export HOME="$TMPDIR"
 
     report=$(${lib.getExe toolPkgs.biome} migrate 2>&1 || true)
@@ -323,7 +323,7 @@ rec {
       };
     in
     toolPkgs.runCommandLocal "checker-argv" { } ''
-      script=${lib.getExe checker}
+      script=$(grep -o '/nix/store/[a-z0-9]*-checker.json' ${lib.getExe checker} | head -1)
       for want in actionlint.yaml buf.yaml .sqlfluff; do
         if ! grep -q -- "$want" "$script"; then
           echo "checker argv is missing cache-visible config $want" >&2
@@ -519,7 +519,7 @@ rec {
   # Every new attrset remains closed: a typo must fail during evaluation.
   strictSchemas =
     let
-      schemas = import ../lib/options.nix { inherit lib; };
+      schemas = import ../products/lib/options.nix { inherit lib; };
       hasExactly = schema: names: lib.attrNames (functionArgs schema) == lib.sort lessThan names;
       rejectsCollision =
         !(tryEval (
@@ -650,7 +650,7 @@ rec {
       want "$config" yaml-only yes "the formatter missed a language's exclude"
       want "$config" checker-only no "the checker's exclude leaked into the formatter"
 
-      checker=${project.apps.lint.program}
+      checker=$(grep -o '/nix/store/[a-z0-9]*-checker.json' ${project.apps.lint.program} | head -1)
       want "$checker" everywhere yes "the checker missed the project's exclude"
       want "$checker" checker-only yes "the checker missed its own exclude"
       want "$checker" formatter-only no "the formatter's exclude leaked into the checker"
@@ -671,6 +671,16 @@ rec {
             "touch after"
           ];
         };
+      arguments = mkValidate {
+        inherit system;
+        steps = [
+          "test \"$#\" -eq 3"
+          "test \"$1\" = 'two words'"
+          "test -z \"$2\""
+          "test \"$3\" = '$(not-executed)'"
+          "test \"$(basename -- \"$0\")\" = validate"
+        ];
+      };
     in
     toolPkgs.runCommandLocal "validate-steps" { } ''
       mkdir work && cd work
@@ -687,6 +697,8 @@ rec {
       fi
       if [ ! -e before ]; then echo "failFast skipped a step before the failure" >&2; exit 1; fi
       if [ -e after ]; then echo "failFast ran a step past the failure" >&2; exit 1; fi
+
+      ${lib.getExe arguments} 'two words' "" '$(not-executed)'
 
       touch "$out"
     '';

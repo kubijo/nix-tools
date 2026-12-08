@@ -121,7 +121,7 @@ let
       '';
   checker =
     args:
-    (import ../lib/checker.nix {
+    (import ../products/lib/checker.nix {
       inherit lib;
       toolPkgsFor = _: toolPkgs;
     })
@@ -235,7 +235,7 @@ in
   basedpyright-rich-sandbox-lint = rich.checks.linting;
   basedpyright-schema =
     let
-      schemas = import ../lib/options.nix { inherit lib; };
+      schemas = import ../products/lib/options.nix { inherit lib; };
       rejects = value: !(tryEval (deepSeq (checker { basedpyright = value; }).selection true)).success;
       lazy = checker {
         toolPkgs = toolPkgs // {

@@ -590,7 +590,8 @@ toolPkgs.runCommandLocal "grit-consumer"
     ! grep -F $'\033[' "$TMPDIR/aggregate-fail.out" >/dev/null
     set +e
     (
-      unset NO_COLOR CLICOLOR_FORCE
+      unset NO_COLOR FORCE_COLOR CLICOLOR_FORCE
+      export TERM=xterm
       run_in_pty ${lib.escapeShellArg aggregateViolationProject.apps.grit-check.program} \
         "$TMPDIR/aggregate-color.out"
     ) >/dev/null
@@ -607,7 +608,7 @@ toolPkgs.runCommandLocal "grit-consumer"
       "$TMPDIR/aggregate-color.out" >/dev/null
 
     set +e
-    CLICOLOR_FORCE=1 ${aggregateViolationProject.apps.grit-check.program} \
+    FORCE_COLOR=1 TTY_INTERACTIVE=0 TERM=xterm ${aggregateViolationProject.apps.grit-check.program} \
       >"$TMPDIR/aggregate-forced-color.out" 2>&1
     status=$?
     set -e

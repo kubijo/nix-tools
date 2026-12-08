@@ -103,8 +103,9 @@ prescription. Exclude `"cache"` to prune its contents as well; `"cache/**"` alon
 
 `✓` marks declared paths and structural parents, `+` permitted extras, and `✗` failures and their ancestors. Tree guides
 and successful paths are muted; failed paths stand out in bold. Diagnostics follow the tree, grouped by path and rule,
-with a separate pass/fail summary. Color is limited to status markers. Output is plain for pipes, CI, and agents;
-`NO_COLOR` disables color and `FORCE_COLOR` overrides it.
+with a separate pass/fail summary. Color is limited to status markers. Rich detects terminal capabilities; redirected
+output is plain. `NO_COLOR=1` disables styling, including when `FORCE_COLOR` is set. Use `TTY_COMPATIBLE=0` to request
+plain output from a terminal.
 
 When tree guides would consume the output width, entries appear as a list of full relative paths instead. Every entry
 remains visible, including in redirected output.
