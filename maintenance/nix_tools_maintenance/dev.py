@@ -108,13 +108,21 @@ def outputs(context: Context, *, quiet: bool = False) -> int:
 
 def system(context: Context) -> str:
     return context.run(
-        ['nix', 'eval', '--impure', '--raw', '--expr', 'builtins.currentSystem'], capture=True
+        ['nix', 'eval', '--impure', '--raw', '--expr', 'let inherit (builtins) currentSystem; in currentSystem'],
+        capture=True,
     ).stdout.strip()
 
 
 def test_list(context: Context) -> int:
     result = context.run(
-        ['nix', 'eval', '--json', f'{context.root}#checks.{system(context)}', '--apply', 'builtins.attrNames'],
+        [
+            'nix',
+            'eval',
+            '--json',
+            f'{context.root}#checks.{system(context)}',
+            '--apply',
+            'let inherit (builtins) attrNames; in attrNames',
+        ],
         capture=True,
     )
     names = cast(list[str], json.loads(result.stdout))

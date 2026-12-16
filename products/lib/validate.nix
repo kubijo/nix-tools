@@ -13,6 +13,7 @@
   steps ? [ ],
 }:
 let
+  inherit (builtins) toJSON;
   labelled = step: if lib.isString step then { run = step; } else step;
 
   all =
@@ -35,22 +36,20 @@ let
       ./terminal_env.py
     ];
   };
-  settings = toolPkgs.writeText "validate.json" (
-    builtins.toJSON {
-      inherit failFast;
-      bash = lib.getExe toolPkgs.bash;
-      steps = map (
-        step:
-        let
-          value = labelled step;
-        in
-        {
-          inherit (value) run;
-          name = value.name or value.run;
-        }
-      ) all;
-    }
-  );
+  settings = toolPkgs.writeText "validate.json" (toJSON {
+    inherit failFast;
+    bash = lib.getExe toolPkgs.bash;
+    steps = map (
+      step:
+      let
+        value = labelled step;
+      in
+      {
+        inherit (value) run;
+        name = value.name or value.run;
+      }
+    ) all;
+  });
 
 in
 toolPkgs.writeShellApplication {

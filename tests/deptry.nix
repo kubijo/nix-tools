@@ -7,7 +7,6 @@
 let
   inherit (builtins)
     attrNames
-    deepSeq
     functionArgs
     toJSON
     tryEval
@@ -146,7 +145,7 @@ in
   deptry-schema =
     let
       schemas = import ../products/lib/options.nix { inherit lib; };
-      rejects = value: !(tryEval (deepSeq (checker { deptry = value; }).selection true)).success;
+      rejects = value: !(tryEval (checker { deptry = value; }).drvPath).success;
       metadata =
         (checker {
           deptry.projects.app.outdated = {
@@ -191,6 +190,7 @@ in
         "root"
         "sourceRoots"
       ];
+    assert !rejects { projects.app.sourceRoots = [ "src" ]; };
     assert rejects true;
     assert
       attrNames (functionArgs schemas.deptryOptions) == [

@@ -1,0 +1,5 @@
+docs/
+tests/
+src/[ab]/*.map
+benchmarks/
+reports/

@@ -64,8 +64,14 @@ let
 
   djlint = import ./djlint.nix { inherit lib toolPkgs; };
 
-  # `mkCommand` replaces the exe with a wrapper,
-  # for a tool taking one file at a time.
+  # Put both executables in treefmt's argv cache key.
+  runAdapter = writeShellScript "run-format-adapter" ''
+    tool=$1
+    adapter=$2
+    shift 2
+    exec "$adapter" "$tool" "$@"
+  '';
+
   djlintDefaults = lib.genAttrs djlint.profiles (
     profile:
     djlint.defaults profile
@@ -75,12 +81,7 @@ let
         profile
       ];
       wrapperOptions = [ (lib.getExe djlint.adapter) ];
-      mkCommand = writeShellScript "djlint-format" ''
-        tool=$1
-        adapter=$2
-        shift 2
-        exec "$adapter" "$tool" "$@"
-      '';
+      mkCommand = runAdapter;
     }
   );
 
@@ -96,14 +97,8 @@ let
         "*.j2"
         "*.jinja"
       ];
-      # The adapter closure must participate in treefmt's argv cache key too.
       wrapperOptions = [ (lib.getExe (import ./whitespace.nix { inherit toolPkgs; })) ];
-      mkCommand = writeShellScript "whitespace-format" ''
-        tool=$1
-        adapter=$2
-        shift 2
-        exec "$adapter" "$tool" "$@"
-      '';
+      mkCommand = runAdapter;
     };
 
     php = {

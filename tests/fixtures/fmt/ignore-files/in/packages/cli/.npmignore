@@ -1,0 +1,8 @@
+*.tgz
+*.log
+ !release.tgz
+vendor/
+coverage/
+@(api|web).map
+test/
+docs/

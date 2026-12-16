@@ -4,7 +4,7 @@
   toolPkgsFor,
 }:
 let
-  inherit (builtins) getContext length;
+  inherit (builtins) baseNameOf getContext length;
   options = import ./options.nix { inherit lib; };
   inherit (options)
     toggle
@@ -66,6 +66,7 @@ in
   sql ? false,
   po ? false,
   grit ? false,
+  ignoreFile ? false,
   xml ? false,
   svg ? false,
   png ? false,
@@ -184,7 +185,9 @@ let
             ;
         };
 
-  formatters =
+  ignoreFormatters = toggle (import ./ignore-file.nix { inherit lib system toolPkgs; }) ignoreFile;
+
+  configuredFormatters =
     import ./formatters.nix {
       inherit
         lib
@@ -203,17 +206,43 @@ let
         racket
         ;
     })
+    // ignoreFormatters
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 
-  # Subtracts before expansion, so "Cargo.toml" need only be named once.
+  gitignorePaths = lib.filter (p: baseNameOf p == ".gitignore") (
+    ignoreFormatters.ignoreFile-git.includes or [ ]
+  );
+  splitGitignoreDefault =
+    excludeDefaults && !(lib.elem ".gitignore" unexclude) && gitignorePaths != [ ];
+  gitignoreGlobs = options.anywhere ".gitignore";
+  # treefmt's global exclusions win over exact includes. Keep the default on
+  # other formatters when opening individual .gitignore paths for this one.
+  formatters = lib.mapAttrs (
+    name: spec:
+    if splitGitignoreDefault && name != "ignoreFile-git" then
+      spec // { excludes = (spec.excludes or [ ]) ++ gitignoreGlobs; }
+    else
+      spec
+  ) configuredFormatters;
+  formatterUnexclude = unexclude ++ lib.optional splitGitignoreDefault ".gitignore";
   excludes = toTreefmtExcludes (
-    lib.optionals excludeDefaults (lib.subtractLists unexclude defaultExcludes) ++ exclude
+    lib.optionals excludeDefaults (lib.subtractLists formatterUnexclude defaultExcludes) ++ exclude
   );
 
   treefmtConfig = toolPkgs.treefmt.buildConfig {
     on-unmatched = onUnmatched;
     inherit excludes;
-    formatter = formatters;
+    # Unlisted .gitignore files still pass under on-unmatched=fatal. This
+    # no-op belongs only to treefmt; it provides no formatter coverage.
+    formatter =
+      lib.optionalAttrs splitGitignoreDefault {
+        ignoreFile-unselectedGit = {
+          command = lib.getExe' toolPkgs.coreutils "true";
+          includes = gitignoreGlobs;
+          excludes = gitignorePaths;
+        };
+      }
+      // formatters;
   };
 in
 assert lib.assertMsg (lib.elem onUnmatched [

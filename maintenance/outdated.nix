@@ -50,6 +50,10 @@ in
     mdformat = registry "pypi" "mdformat" "mdformat";
     nixfmt = github "nixfmt" "NixOS/nixfmt";
     nvchecker = registry "pypi" "nvchecker" "nvchecker";
+    omegasort = {
+      package = toolPkgs.callPackage ../products/packages/omegasort.nix { };
+      repo = "houseabsolute/omegasort";
+    };
     oxipng = github "oxipng" "oxipng/oxipng";
     phpstan = github "phpstan" "phpstan/phpstan";
     prettier = registry "npm" "prettier" "prettier";

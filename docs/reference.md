@@ -27,6 +27,7 @@
 | `racket`     | [`Sift`]                 | `*.rkt` `*.rktd` `*.rktl`       | ❌ off  |
 | `php`        | [`Mago`]                 | `*.php` `*.inc`                 | ❌ off  |
 | `debian`     | [`debputy`]              | supported Debian metadata¹      | ❌ off  |
+| `ignoreFile` | [`omegasort`], built-in  | Git, Docker, npm ignore files   | ❌ off  |
 | `whitespace` | [`editorconfig-checker`] | `*.sls` `*.j2` `*.jinja`        | ❌ off  |
 | `javascript` | [`biome`]                | `*.js` `*.mjs` `*.cjs` `*.jsx`  | ❌ off  |
 | `typescript` | [`biome`]                | `*.ts` `*.mts` `*.cts` `*.tsx`  | ❌ off  |
@@ -45,6 +46,41 @@
 
 `javascript.organizeImports` and `typescript.organizeImports` opt into a Biome assist phase before formatting, using the
 same pinned executable, config and scope. This mode rejects a wholesale `options` replacement.
+
+List each ignore file by its exact path relative to the repository root.
+
+```nix
+{
+  format.ignoreFile.files = [
+    ".gitignore"
+    "services/api/build.Dockerfile.dockerignore"
+    "packages/cli/.npmignore"
+  ];
+}
+```
+
+Each entry selects one file. The basename determines the formatter. Directory names and filenames are literal, including
+characters such as `[` and `*`. Unlisted `.gitignore` files retain their default exclusion. Other unlisted ignore files
+follow the usual `onUnmatched` policy.
+
+| Format   | Filenames                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| `git`    | `.gitignore`, `.ignore`, `.rgignore`, `.fdignore`, `.prettierignore`                            |
+| `docker` | `.dockerignore`, `*.dockerignore` (such as `build.Dockerfile.dockerignore`), `.containerignore` |
+| `npm`    | `.npmignore`                                                                                    |
+
+Git files use omegasort's Git-aware mode, which sorts within groups and retains duplicate rules. When npm falls back to
+`.gitignore`, its interpretation of exceptions can differ from Git's. Prettier also interprets a leading byte-order mark
+on a negation differently.
+
+Docker and npm files use a conservative sorter for adjacent plain exclusions such as `dist/`, `*.log`, and `tmp`. Lines
+with whitespace, negations, comments, escapes, or more complex glob syntax stay in place, along with blank lines and
+line endings. All inputs must be UTF-8. Successful changes preserve file permissions, and a clean run preserves
+timestamps.
+
+Use `format.exclude` for files every formatter should skip. Set `exclude` and `priority` on `format.ignoreFile` to apply
+them to this formatter alone. Use `package` or `exe` to override the Git group's omegasort executable. For custom word,
+IP, or network list formatters, use `(nix-tools.lib.packagesFor pkgs).omegasort`.
 
 The Grit formatter uses the GritQL revision pinned through `nix-gritql`. Because `grit format` is directory-scoped,
 repofmt formats its selected `*.grit` files in isolation and replaces the originals only after the complete batch
@@ -721,6 +757,7 @@ otherwise leave stale formatting results.
 [`msgcat`]: https://www.gnu.org/software/gettext/manual/html_node/msgcat-Invocation.html
 [`msgfmt`]: https://www.gnu.org/software/gettext/manual/html_node/msgfmt-Invocation.html
 [`nixfmt`]: https://github.com/NixOS/nixfmt
+[`omegasort`]: https://github.com/houseabsolute/omegasort
 [`oxipng`]: https://github.com/oxipng/oxipng
 [`prettier`]: https://prettier.io/
 [`ruff`]: https://github.com/astral-sh/ruff

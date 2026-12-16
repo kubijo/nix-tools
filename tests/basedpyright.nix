@@ -7,7 +7,6 @@
 let
   inherit (builtins)
     attrNames
-    deepSeq
     functionArgs
     tryEval
     ;
@@ -236,7 +235,7 @@ in
   basedpyright-schema =
     let
       schemas = import ../products/lib/options.nix { inherit lib; };
-      rejects = value: !(tryEval (deepSeq (checker { basedpyright = value; }).selection true)).success;
+      rejects = value: !(tryEval (checker { basedpyright = value; }).drvPath).success;
       lazy = checker {
         toolPkgs = toolPkgs // {
           basedpyright = throw "disabled tool was evaluated";
@@ -273,6 +272,13 @@ in
         "python"
         "reporter"
       ];
+    assert
+      !rejects {
+        projects.app = {
+          configFile = "pyproject.toml";
+          inherit python;
+        };
+      };
     assert rejects true;
     assert rejects { projects.app = { inherit python; }; };
     assert rejects { projects.app.configFile = "pyproject.toml"; };

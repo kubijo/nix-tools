@@ -1,0 +1,7 @@
+tmp/
+cache/
+
+# Logs
+*.log
+!keep.log
+*.log

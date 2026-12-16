@@ -1,5 +1,9 @@
 # Agent instructions
 
+## Nix style
+
+- In each Nix module, inherit builtin names once at the top with `inherit (builtins)` and use them throughout.
+
 ## Shell commands and scripts
 
 - Never use heredocs to create or modify code, including for Python, shell scripts, file creation, or tests.

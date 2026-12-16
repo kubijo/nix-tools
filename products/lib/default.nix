@@ -26,6 +26,7 @@ in
     sift-lisp = toolPkgs.callPackage ../packages/sift-lisp.nix { };
     # Locally packaged tools unavailable from the selected nixpkgs set.
     debputy = toolPkgs.callPackage ../packages/debputy.nix { };
+    omegasort = toolPkgs.callPackage ../packages/omegasort.nix { };
     dirspec = toolPkgs.callPackage ../packages/dirspec.nix {
       python = (pythonEnvsFor toolPkgs).runtime;
     };

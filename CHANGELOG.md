@@ -8,6 +8,15 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+### Added
+
+- `format.ignoreFile.files` selects individual Git, Docker and npm ignore files by repository-relative path.
+
+### Changed
+
+- Updated Sift to 1.46.5, djLint to 1.54.9, and the Cachix Nix installer action to 32.1.1.
+- Updated the Python lockfile to bracex 3.3, PyYAML 6.0.5, and wcmatch 13.0.1.
+
 ## [0.14.0] - 2026-12-08
 
 ### Changed

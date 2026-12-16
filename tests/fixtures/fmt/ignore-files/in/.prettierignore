@@ -1,0 +1,6 @@
+vendor/
+generated/
+generated/
+
+*.snap
+!example.snap

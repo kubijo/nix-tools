@@ -4,6 +4,7 @@
   emacs ? null,
 }:
 let
+  inherit (builtins) getContext toJSON;
   options = import ./options.nix { inherit lib; };
   profiles = {
     elisp = {
@@ -106,21 +107,19 @@ let
           ../conf/elisp.el
         else
           ../conf/sift.yaml;
-      settings = toolPkgs.writeText "lisp-${phase}-${name}.json" (
-        builtins.toJSON {
-          inherit
-            backend
-            tool
-            loadPath
-            native
-            ;
-          inherit (profiles.${name}) dialect;
-          configFile = "${configFile}";
-          emacs = if useNative then lib.getExe nativeEmacs else null;
-          script = "${./lisp-native.el}";
-          python = "${import ./runtime-python.nix toolPkgs}/bin/python";
-        }
-      );
+      settings = toolPkgs.writeText "lisp-${phase}-${name}.json" (toJSON {
+        inherit
+          backend
+          tool
+          loadPath
+          native
+          ;
+        inherit (profiles.${name}) dialect;
+        configFile = "${configFile}";
+        emacs = if useNative then lib.getExe nativeEmacs else null;
+        script = "${./lisp-native.el}";
+        python = "${import ./runtime-python.nix toolPkgs}/bin/python";
+      });
       # Every changing input is in argv:
       # treefmt does not hash executable store paths.
       isSiftFormat = phase == "format" && backend == "sift";
@@ -173,7 +172,7 @@ let
     assert lib.assertMsg (
       (opts.options or null) == null && opts.extraOptions == [ ]
     ) "Lisp tools own their invocation; use configFile instead of options or extraOptions";
-    assert lib.assertMsg (!opts.enable || builtins.getContext "${configFile}" != { })
+    assert lib.assertMsg (!opts.enable || getContext "${configFile}" != { })
       "Lisp configFile must be a Nix path or derivation output so configuration changes invalidate the cache";
     assert lib.assertMsg (
       lib.isList loadPath && lib.all lib.isString loadPath

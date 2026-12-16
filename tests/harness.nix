@@ -55,6 +55,7 @@ let
     sql = "sqlfluff";
     xml = "libxml2";
     grit = "callPackage";
+    ignoreFile = "callPackage";
   };
 
   workCopy = src: ''
@@ -204,7 +205,12 @@ rec {
         );
 
       # A poison its language no longer reaches would cover nothing, so each must still bite.
-      reaches = toggle: !(tryEval (seq (formatterWith { ${toggle} = true; }).outPath true)).success;
+      reaches =
+        toggle:
+        let
+          value = if toggle == "ignoreFile" then { files = [ ".gitignore" ]; } else true;
+        in
+        !(tryEval (seq (formatterWith { ${toggle} = value; }).outPath true)).success;
       stale = lib.attrNames (lib.filterAttrs (toggle: _: !reaches toggle) poisonedBy);
     in
     assert lib.assertMsg (
