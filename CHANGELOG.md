@@ -8,6 +8,8 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-16
+
 ### Added
 
 - `format.ignoreFile.files` selects individual Git, Docker and npm ignore files by repository-relative path.
