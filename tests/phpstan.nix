@@ -5,7 +5,7 @@
   toolPkgs,
 }:
 let
-  inherit (builtins) deepSeq tryEval;
+  inherit (builtins) toJSON tryEval;
   php = toolPkgs.php.buildEnv { extraConfig = "precision = 9"; };
   source = toolPkgs.runCommandLocal "phpstan-fixture" { nativeBuildInputs = [ php ]; } ''
     cp -r ${./fixtures/phpstan} "$out"
@@ -71,51 +71,49 @@ let
     echo deliberate-phpstan-failure >&2
     exit 23
   '';
-  programs = toolPkgs.writeText "phpstan-tests.json" (
-    builtins.toJSON {
-      inherit source dependency;
-      php = "${php}/bin/php";
-      lint = configured.apps.lint.program;
-      validate = configured.apps.validate.program;
-      missingRoot = lint { root = "missing"; };
-      fileRoot = lint { root = "alpha/bootstrap.php"; };
-      escapingRoot = lint { root = ".."; };
-      missingConfig = lint { configFile = "missing.neon"; };
-      directoryConfig = lint { configFile = "config"; };
-      escapingConfig = lint { configFile = "../beta/phpstan.neon"; };
-      # Keep the CLI buildable so the runner can reject these runtimes.
-      missingPhp = lint {
-        php = toolPkgs.emptyDirectory;
-        exe = lib.getExe failure;
-      };
-      invalidPhp = lint {
-        php = toolPkgs.writeTextDir "bin/php" "not executable";
-        exe = lib.getExe failure;
-      };
-      failure = lint { package = failure; };
-      recorded = lint {
-        package = recorder;
-        extraOptions = [ "--memory-limit=1G" ];
-      };
-      exe = lint {
-        exe = lib.getExe recorder;
-        package = throw "exe must win";
-      };
-      relativeExe = lint { exe = "tools/phpstan"; };
-      badOption = lint { extraOptions = [ "--generate-baseline=baseline.neon" ]; };
-      excluded = (project { exclude = [ "**/*.php" ]; }).apps.lint.program;
-      coverage = configured.apps.coverage.program;
-      declaredCoverage =
-        (project {
-          lint.phpstan.projects.alpha.exe = lib.getExe failure;
-          coverage.projectChecks."lint:phpstan-alpha" = {
-            includes = [ "alpha/src/**/*.php" ];
-            kind = "semantic";
-            description = "Consumer-defined PHP type checks";
-          };
-        }).apps.coverage.program;
-    }
-  );
+  programs = toolPkgs.writeText "phpstan-tests.json" (toJSON {
+    inherit source dependency;
+    php = "${php}/bin/php";
+    lint = configured.apps.lint.program;
+    validate = configured.apps.validate.program;
+    missingRoot = lint { root = "missing"; };
+    fileRoot = lint { root = "alpha/bootstrap.php"; };
+    escapingRoot = lint { root = ".."; };
+    missingConfig = lint { configFile = "missing.neon"; };
+    directoryConfig = lint { configFile = "config"; };
+    escapingConfig = lint { configFile = "../beta/phpstan.neon"; };
+    # Keep the CLI buildable so the runner can reject these runtimes.
+    missingPhp = lint {
+      php = toolPkgs.emptyDirectory;
+      exe = lib.getExe failure;
+    };
+    invalidPhp = lint {
+      php = toolPkgs.writeTextDir "bin/php" "not executable";
+      exe = lib.getExe failure;
+    };
+    failure = lint { package = failure; };
+    recorded = lint {
+      package = recorder;
+      extraOptions = [ "--memory-limit=1G" ];
+    };
+    exe = lint {
+      exe = lib.getExe recorder;
+      package = throw "exe must win";
+    };
+    relativeExe = lint { exe = "tools/phpstan"; };
+    badOption = lint { extraOptions = [ "--generate-baseline=baseline.neon" ]; };
+    excluded = (project { exclude = [ "**/*.php" ]; }).apps.lint.program;
+    coverage = configured.apps.coverage.program;
+    declaredCoverage =
+      (project {
+        lint.phpstan.projects.alpha.exe = lib.getExe failure;
+        coverage.projectChecks."lint:phpstan-alpha" = {
+          includes = [ "alpha/src/**/*.php" ];
+          kind = "semantic";
+          description = "Consumer-defined PHP type checks";
+        };
+      }).apps.coverage.program;
+  });
   checker =
     args:
     (import ../products/lib/checker.nix {
@@ -147,7 +145,7 @@ in
         inherit php;
         configFile = "phpstan.neon";
       };
-      rejects = value: !(tryEval (deepSeq (checker { phpstan = value; }).selection true)).success;
+      rejects = value: !(tryEval (checker { phpstan = value; }).drvPath).success;
       lazy = checker {
         toolPkgs = toolPkgs // {
           phpstan = throw "disabled PHPStan was evaluated";
@@ -170,6 +168,7 @@ in
           };
         }).outdatedEntries;
     in
+    assert !rejects { projects.app = valid; };
     assert rejects true;
     assert rejects { projects = [ ]; };
     assert rejects { projects.app = { inherit php; }; };

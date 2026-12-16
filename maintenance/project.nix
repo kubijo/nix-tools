@@ -15,6 +15,7 @@ api.configure {
   ];
   format = {
     elisp = true;
+    ignoreFile.files = [ ".gitignore" ];
     python.configFile = ../pyproject.toml;
     javascript = true;
     whitespace.includes = [

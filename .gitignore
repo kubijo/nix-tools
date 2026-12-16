@@ -1,7 +1,7 @@
-.tmp
-/result
-/result-*
 .claude/*.local.*
+/.coverage*
+.tmp
 /.venv/
 __pycache__/
-/.coverage*
+/result
+/result-*

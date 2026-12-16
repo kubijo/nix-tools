@@ -1,0 +1,6 @@
+# Build context
+cache/
+tmp/
+!cache/manifest
+artifacts/
+logs/

@@ -222,6 +222,14 @@ rec {
       agree = harness.mkAgreeCheck golden;
       fmt-fail-grit = harness.gritFailureSafety;
       fmt-fail-xml = harness.xmlFailureSafety;
+      fmt-ignore-file = import ./ignore-file.nix {
+        inherit
+          api
+          lib
+          system
+          toolPkgs
+          ;
+      };
       ast-grep-consumer = astGrepConsumer;
       grit-consumer = gritConsumer;
     };

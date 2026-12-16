@@ -21,6 +21,7 @@ let
     readFile
     readFileType
     stringLength
+    toJSON
     ;
   isRelative =
     value:
@@ -82,7 +83,7 @@ let
 
   writeLines =
     name: values: toolPkgs.writeText name (lib.concatMapStrings (value: "${value}\n") values);
-  writeArguments = name: values: toolPkgs.writeText name (builtins.toJSON values);
+  writeArguments = name: values: toolPkgs.writeText name (toJSON values);
   gritPackage = if package == null then nix-gritql.lib.mkGrit { inherit toolPkgs; } else package;
   profileNames = if lib.isAttrs profiles then lib.attrNames profiles else [ ];
   runnerSource = lib.fileset.toSource {
@@ -248,7 +249,7 @@ let
     }
   ) profileNames;
   aggregateManifest = toolPkgs.writeText "grit-check.json" (
-    builtins.toJSON (
+    toJSON (
       map (entry: {
         inherit (entry) name operation;
         program = lib.getExe entry.runner;

@@ -5,10 +5,16 @@
 }:
 value:
 let
+  inherit (builtins)
+    functionArgs
+    isPath
+    match
+    toJSON
+    ;
   checked =
     schema: value:
     assert lib.assertMsg (
-      lib.isAttrs value && lib.all (key: builtins.functionArgs schema ? ${key}) (lib.attrNames value)
+      lib.isAttrs value && lib.all (key: functionArgs schema ? ${key}) (lib.attrNames value)
     ) "outdated.emacs: unsupported configuration option";
     schema value;
   options =
@@ -58,8 +64,7 @@ let
       && mapping lib.isString pins
     ) "outdated.emacs: invalid archives, archivePriorities or pins";
     assert lib.assertMsg (
-      (exe == null || lib.isString exe || builtins.isPath exe)
-      && (package == null || lib.isDerivation package)
+      (exe == null || lib.isString exe || isPath exe) && (package == null || lib.isDerivation package)
     ) "outdated.emacs: package must be a derivation and exe an executable path";
     let
       guardedEmacs = toolPkgs.writeShellScript "outdated-emacs" ''
@@ -99,19 +104,17 @@ let
     {
       inherit root;
       config = toString (
-        toolPkgs.writeText "emacs-project.json" (
-          builtins.toJSON {
-            inherit
-              manager
-              packageDir
-              archives
-              archivePriorities
-              pins
-              ;
-            exe = managerExe;
-            emacs = toString guardedEmacs;
-          }
-        )
+        toolPkgs.writeText "emacs-project.json" (toJSON {
+          inherit
+            manager
+            packageDir
+            archives
+            archivePriorities
+            pins
+            ;
+          exe = managerExe;
+          emacs = toString guardedEmacs;
+        })
       );
     };
 in
@@ -128,7 +131,7 @@ assert lib.assertMsg (
       lib.mapAttrs (
         name: value:
         assert lib.assertMsg (
-          builtins.match "[A-Za-z0-9][A-Za-z0-9_-]{0,63}" name != null
+          match "[A-Za-z0-9][A-Za-z0-9_-]{0,63}" name != null
         ) "outdated.emacs: invalid project name";
         checked project value
       ) cfg.projects;

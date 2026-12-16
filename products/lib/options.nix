@@ -486,8 +486,9 @@ rec {
     # Byte-exact by definition.
     "*.patch"
     "*.diff"
-    # No formatter claims these.
+    # The opt-in Git ignore formatter lifts this exclusion for formatting.
     ".gitignore"
+    # No formatter claims these.
     ".gitattributes"
     ".gitmodules"
     ".editorconfig"

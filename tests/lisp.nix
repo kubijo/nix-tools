@@ -6,6 +6,12 @@
   python,
 }:
 let
+  inherit (builtins)
+    deepSeq
+    hasContext
+    toJSON
+    tryEval
+    ;
   source = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
@@ -68,30 +74,28 @@ let
     format.elisp.exe = ./fixtures/lisp/tool-wrapper;
     lint.elisp.exe = ./fixtures/lisp/tool-wrapper;
   };
-  variants = toolPkgs.writeText "lisp-programs.json" (
-    builtins.toJSON {
-      base = programs { };
-      alternateStyle = programs { format.scheme.configFile = alternateStyle; };
-      queries = programs { format.onUnmatched = "warn"; };
-      native = programs {
-        format.elisp = {
-          backend = "elisp-autofmt";
-          configFile = ../products/conf/elisp.el;
-        };
-        lint.elisp.native.byteCompile = true;
+  variants = toolPkgs.writeText "lisp-programs.json" (toJSON {
+    base = programs { };
+    alternateStyle = programs { format.scheme.configFile = alternateStyle; };
+    queries = programs { format.onUnmatched = "warn"; };
+    native = programs {
+      format.elisp = {
+        backend = "elisp-autofmt";
+        configFile = ../products/conf/elisp.el;
       };
-      metadata = programs { lint.elisp.native.packageLint = true; };
-      allNative = programs {
-        lint.elisp.native = {
-          byteCompile = true;
-          checkdoc = true;
-          packageLint = true;
-        };
+      lint.elisp.native.byteCompile = true;
+    };
+    metadata = programs { lint.elisp.native.packageLint = true; };
+    allNative = programs {
+      lint.elisp.native = {
+        byteCompile = true;
+        checkdoc = true;
+        packageLint = true;
       };
-      local = programs localOverrides;
-      inherited = programs (lib.recursiveUpdate localOverrides { lint.elisp.stdin = "inherit"; });
-    }
-  );
+    };
+    local = programs localOverrides;
+    inherited = programs (lib.recursiveUpdate localOverrides { lint.elisp.stdin = "inherit"; });
+  });
   emacs = toolPkgs.emacs-nox;
   managerSettings = import ../products/lib/outdated-emacs.nix { inherit lib toolPkgs emacs; } {
     projects = {
@@ -111,7 +115,7 @@ let
     };
   };
   clients = toolPkgs.writeText "emacs-clients.json" (
-    builtins.toJSON (lib.mapAttrs (_: project: project.config) managerSettings.projects)
+    toJSON (lib.mapAttrs (_: project: project.config) managerSettings.projects)
   );
   rejectsExtraOptions =
     phase: extraOptions:
@@ -119,10 +123,10 @@ let
       p = project { ${phase}.elisp = { inherit extraOptions; }; };
       selected = if phase == "format" then p.formatter.selection else p.apps.lint.program;
     in
-    !(builtins.tryEval (builtins.deepSeq selected true)).success;
+    !(tryEval (deepSeq selected true)).success;
 in
-assert builtins.hasContext (
-  builtins.toJSON (lib.head (project localOverrides).formatter.selection.formatters.elisp.options)
+assert hasContext (
+  toJSON (lib.head (project localOverrides).formatter.selection.formatters.elisp.options)
 );
 assert lib.all
   (
@@ -147,8 +151,8 @@ assert lib.all
     [ "outside.el" ]
   ];
 assert
-  !(builtins.tryEval (
-    builtins.deepSeq
+  !(tryEval (
+    deepSeq
       (project {
         emacs = null;
         lint.elisp.native.byteCompile = true;
@@ -156,32 +160,32 @@ assert
       true
   )).success;
 assert
-  !(builtins.tryEval (
-    builtins.deepSeq
+  !(tryEval (
+    deepSeq
       (project {
         format.elisp.backend = "unknown";
       }).formatter.selection
       true
   )).success;
 assert
-  !(builtins.tryEval (
-    builtins.deepSeq
+  !(tryEval (
+    deepSeq
       (project {
         format.scheme.options = [ "--force" ];
       }).formatter.selection
       true
   )).success;
 assert
-  !(builtins.tryEval (
-    builtins.deepSeq
+  !(tryEval (
+    deepSeq
       (project {
         format.scheme.configFile = "sift.yaml";
       }).formatter.selection
       true
   )).success;
 assert
-  !(builtins.tryEval (
-    builtins.deepSeq
+  !(tryEval (
+    deepSeq
       (project {
         outdated.emacs.projects.user = {
           root = ".";

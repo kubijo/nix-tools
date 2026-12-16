@@ -22,11 +22,11 @@ in
     }
   );
 
-  djlint = update "djlint" "1.54.5" (
+  djlint = update "djlint" "1.54.9" (
     finalAttrs: old: {
       src = old.src.override {
         tag = "v${finalAttrs.version}";
-        hash = "sha256-z47Kq4MMj1PyrVfNlF47nx7O3FE7wfOf8kaIOgH6sOA=";
+        hash = "sha256-t8dPIuAYNiJTYWDj8x51edrU/1hWa79kClF3NcaJz6w=";
       };
     }
   );
