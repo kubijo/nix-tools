@@ -8,6 +8,11 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+### Added
+
+- `format.ignoreFile.patterns` selects ignore files in the project source by repository-relative glob. For example,
+  `"**/.gitignore"` selects the root and nested Git ignore files.
+
 ## [0.15.0] - 2026-12-16
 
 ### Added

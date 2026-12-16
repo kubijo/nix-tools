@@ -47,20 +47,23 @@
 `javascript.organizeImports` and `typescript.organizeImports` opt into a Biome assist phase before formatting, using the
 same pinned executable, config and scope. This mode rejects a wholesale `options` replacement.
 
-List each ignore file by its exact path relative to the repository root.
+Use `format.ignoreFile.patterns` to select ignore files in the project's `src`. The formatter and coverage audit use the
+same exact paths. Matched pathnames must be UTF-8 so treefmt can read them from its TOML configuration. With a
+Git-backed flake, add new files to Git to include them. This example selects the root `.gitignore` and every nested
+`.gitignore`.
 
 ```nix
 {
-  format.ignoreFile.files = [
-    ".gitignore"
-    "services/api/build.Dockerfile.dockerignore"
-    "packages/cli/.npmignore"
-  ];
+  format.ignoreFile.patterns = [ "**/.gitignore" ];
 }
 ```
 
-Each entry selects one file. The basename determines the formatter. Directory names and filenames are literal, including
-characters such as `[` and `*`. Unlisted `.gitignore` files retain their default exclusion. Other unlisted ignore files
+Within a pattern, `*`, `?`, and bracket expressions match within one path component. Braces are literal. A whole `**`
+component matches zero or more directories. For example, `"packages/*/.npmignore"` selects direct children of
+`packages`, and `"**/ref/**/.gitignore"` selects `.gitignore` files in or below any directory named `ref`. Patterns must
+end in a supported basename or a Docker filename pattern such as `"**/*.Dockerfile.dockerignore"` so the formatter can
+be chosen from the filename. Use `format.ignoreFile.files` for exact paths, including literal `[` or `*` characters. You
+can combine both lists. Unselected `.gitignore` files retain their default exclusion. Other unselected ignore files
 follow the usual `onUnmatched` policy.
 
 | Format   | Filenames                                                                                       |

@@ -74,7 +74,7 @@ rec {
     name: fixture: args:
     toolPkgs.runCommandLocal "golden-${name}" { } ''
       ${workCopy "${fixture}/in"}
-      ${lib.getExe (formatterFor args)} --no-cache
+      ${lib.getExe (formatterFor (args // { src = "${fixture}/in"; }))} --no-cache
       rm ${marker}
       cp -r . "$out"
     '';
@@ -92,7 +92,7 @@ rec {
     name: fixture: args:
     toolPkgs.runCommandLocal "fmt-stable-${name}" { } ''
       ${workCopy "${fixture}/out"}
-      ${lib.getExe (formatterFor args)} --ci
+      ${lib.getExe (formatterFor (args // { src = "${fixture}/out"; }))} --ci
       touch "$out"
     '';
 

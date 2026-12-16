@@ -6,14 +6,14 @@
 }:
 let
   inherit (builtins) tryEval;
-  project =
-    format:
+  projectFor =
+    src: format:
     api.configure {
-      inherit system toolPkgs;
-      src = ./fixtures/coverage;
+      inherit system toolPkgs src;
       exclude = [ "vendor/**" ];
       inherit format;
     };
+  project = projectFor ./fixtures/coverage;
   files = [
     ".gitignore"
     "nested dir/.gitignore"
@@ -29,6 +29,67 @@ let
     "package/.containerignore"
   ];
   formatter = lib.getExe (project { ignoreFile = { inherit files; }; }).formatter;
+  gitFiles = [
+    ".gitignore"
+    "ref/.gitignore"
+    "devices/xiaomi/fan/ref/.gitignore"
+    "devices/xiaomi/fan/ref/sub/.gitignore"
+    "nested dir/deeper/.gitignore"
+    "vendor/.gitignore"
+    "thirdparty/ref/.gitignore"
+  ];
+  selected = [
+    "packages/cli/.npmignore"
+    "containers/app.Dockerfile.dockerignore"
+    ".rgignore"
+    "nested dir/.rgignore"
+    "déa/.npmignore"
+    "overlap/abbc/.npmignore"
+    "class/ça/.npmignore"
+    "brackets/[ab]/.npmignore"
+  ];
+  unmatched = [
+    "packages/.npmignore"
+    "packages/cli/sub/.npmignore"
+    "containers/deep/app.Dockerfile.dockerignore"
+    "overlap/abc/.npmignore"
+    "class/éa/.npmignore"
+    "brackets/a/.npmignore"
+    "tasks.txt"
+  ];
+  patternSource = toolPkgs.runCommandLocal "ignore-pattern-source" { } ''
+    mkdir "$out"
+    cd "$out"
+    touch flake.nix
+    for file in ${lib.escapeShellArgs (gitFiles ++ selected ++ unmatched)}; do
+      mkdir -p "$(dirname "$file")"
+      printf '%s\n' z a > "$file"
+    done
+    ln -s packages/cli linked
+  '';
+  patternProjectFor = projectFor patternSource;
+  recursiveGit =
+    lib.getExe
+      (patternProjectFor { ignoreFile.patterns = [ "**/.gitignore" ]; }).formatter;
+  patternProject = patternProjectFor {
+    ignoreFile.exclude = [ "thirdparty/**" ];
+    ignoreFile.patterns = [
+      "**/ref/**/.gitignore"
+      "**/**/.rgignore"
+      "packages/*/.npmignore"
+      "containers/*.Dockerfile.dockerignore"
+      "d?a/.npmignore"
+      "overlap/ab**bc/.npmignore"
+      "class/[!é]?/.npmignore"
+      "brackets/[[]ab]/.npmignore"
+      "linked/.npmignore"
+      "{tasks.txt,*.dockerignore"
+    ];
+  };
+  byPattern = lib.getExe patternProject.formatter;
+  noMatches =
+    lib.getExe
+      (patternProjectFor { ignoreFile.patterns = [ "missing/*/.npmignore" ]; }).formatter;
   off = (project { }).formatter;
   scoped =
     (project {
@@ -64,6 +125,9 @@ assert !valid true;
 assert !valid { files = [ "../.gitignore" ]; };
 assert !valid { files = [ "/.gitignore" ]; };
 assert !valid { files = [ "README.md" ]; };
+assert !valid { patterns = [ "../**/.gitignore" ]; };
+assert !valid { patterns = [ "/**/.gitignore" ]; };
+assert !valid { patterns = [ "**/*ignore" ]; };
 toolPkgs.runCommandLocal "fmt-ignore-file"
   {
     nativeBuildInputs = [
@@ -128,6 +192,63 @@ toolPkgs.runCommandLocal "fmt-ignore-file"
     fi
     cmp ../original .gitignore
     git restore .gitignore
+
+    # A scoped glob leaves other .gitignore files under the default exclusion.
+    git init -q ../patterns
+    pushd ../patterns
+    cp -R ${patternSource}/. .
+    chmod -R u+w .
+    # The source contains a symlink here. A real directory in the worktree must stay unselected.
+    unlink linked
+    mkdir linked
+    printf '%s\n' z a > linked/.npmignore
+    git add -f .
+    ${noMatches} --formatters ignorefile-npm --on-unmatched=debug --no-cache packages/cli/.npmignore
+    printf '%s\n' z a | cmp - packages/cli/.npmignore
+    gitfiles=(${lib.escapeShellArgs gitFiles})
+    ${byPattern} --no-cache "''${gitfiles[@]}"
+    printf '%s\n' a z | cmp - ref/.gitignore
+    cmp ref/.gitignore devices/xiaomi/fan/ref/.gitignore
+    cmp ref/.gitignore devices/xiaomi/fan/ref/sub/.gitignore
+    printf '%s\n' z a | cmp - .gitignore
+    cmp .gitignore 'nested dir/deeper/.gitignore'
+    cmp .gitignore thirdparty/ref/.gitignore
+    ${recursiveGit} --no-cache "''${gitfiles[@]}"
+    cmp ref/.gitignore .gitignore
+    cmp ref/.gitignore 'nested dir/deeper/.gitignore'
+    printf '%s\n' z a | cmp - vendor/.gitignore
+    ${recursiveGit} --ci "''${gitfiles[@]}"
+
+    selected=(${lib.escapeShellArgs selected})
+    unmatched=(${lib.escapeShellArgs unmatched} linked/.npmignore)
+    ${byPattern} --no-cache --on-unmatched=debug "''${selected[@]}" "''${unmatched[@]}"
+    for file in "''${selected[@]}"; do
+      printf '%s\n' a z | cmp - "$file"
+    done
+    for file in "''${unmatched[@]}"; do
+      printf '%s\n' z a | cmp - "$file"
+      if ${byPattern} --ci "$file" > ../unmatched.log 2>&1; then
+        echo "expected $file to be unmatched" >&2
+        exit 1
+      fi
+      grep -F "no formatter for path: $file" ../unmatched.log
+    done
+    ${patternProject.apps.coverage.program} --json > ../coverage.json
+    jq -r '.files[] | select(any(.format[]; .name | startswith("ignoreFile-"))) | .path' ../coverage.json | sort > ../covered
+    printf '%s\n' "''${selected[@]}" ref/.gitignore devices/xiaomi/fan/ref/{,sub/}.gitignore | sort | cmp - ../covered
+    popd
+
+    # Some filesystems reject non-UTF-8 names before the resolver can see them.
+    mkdir ../bad-name
+    if mkdir ../bad-name/$'\xff'; then
+      touch ../bad-name/$'\xff'/.rgignore
+      printf '%s\n' '{"formatter":{"ignoreFile-git":{"patterns":["**/.rgignore"],"includes":[]}}}' > ../patterns.json
+      if ${lib.getExe' toolPkgs.python3 "python3"} ${../products/lib/ignore_file_patterns.py} ../bad-name ../patterns.json 2> ../bad-name.log; then
+        echo "expected an invalid UTF-8 pathname to fail config generation" >&2
+        exit 1
+      fi
+      grep -F 'treefmt requires a UTF-8 pathname' ../bad-name.log
+    fi
 
     # Compare the real packaging tools' selections, including indented exceptions.
     mkdir package

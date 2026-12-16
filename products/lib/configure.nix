@@ -29,6 +29,7 @@ let
   # A tool answering to a different one of these is not a configuration, but a second repo.
   projectWide = [
     "system"
+    "src"
     "toolPkgs"
     "unexclude"
     "excludeDefaults"
@@ -90,7 +91,7 @@ let
 
   withExcludes = cfg: cfg // { exclude = exclude ++ (cfg.exclude or [ ]); };
 
-  formatter = mkFormatter (common // { inherit nodejs; } // withExcludes format);
+  formatter = mkFormatter (common // { inherit nodejs src; } // withExcludes format);
   fileChecker = mkChecker (
     common
     // withExcludes lintWithoutStructural
