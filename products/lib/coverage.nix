@@ -106,7 +106,7 @@ let
   recorder = toolPkgs.writeShellScript "coverage-record" ''
     exec ${toolPkgs.python3}/bin/python -E -s ${./coverage.py} --record "$@"
   '';
-  treefmtConfig = toolPkgs.treefmt.buildConfig {
+  treefmtConfig = formatter.buildConfig {
     on-unmatched = "debug";
     inherit (formatter.selection) excludes;
     formatter = lib.mapAttrs (

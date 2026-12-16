@@ -4,7 +4,12 @@
   toolPkgsFor,
 }:
 let
-  inherit (builtins) baseNameOf getContext length;
+  inherit (builtins)
+    baseNameOf
+    getContext
+    length
+    toJSON
+    ;
   options = import ./options.nix { inherit lib; };
   inherit (options)
     toggle
@@ -19,6 +24,7 @@ in
 {
   system,
   toolPkgs ? toolPkgsFor system,
+  src ? null,
   # No default: a node tool takes the runtime
   # this repo already has, or none at all.
   nodejs ? null,
@@ -209,14 +215,17 @@ let
     // ignoreFormatters
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 
-  gitignorePaths = lib.filter (p: baseNameOf p == ".gitignore") (
-    ignoreFormatters.ignoreFile-git.includes or [ ]
-  );
+  selectGitignore = lib.filter (p: baseNameOf p == ".gitignore");
+  gitignorePaths = selectGitignore (ignoreFormatters.ignoreFile-git.includes or [ ]);
+  gitignorePatterns = selectGitignore (ignoreFormatters.ignoreFile-git.patterns or [ ]);
   splitGitignoreDefault =
-    excludeDefaults && !(lib.elem ".gitignore" unexclude) && gitignorePaths != [ ];
+    excludeDefaults
+    && !(lib.elem ".gitignore" unexclude)
+    && (gitignorePaths ++ gitignorePatterns != [ ]);
   gitignoreGlobs = options.anywhere ".gitignore";
-  # treefmt's global exclusions win over exact includes. Keep the default on
-  # other formatters when opening individual .gitignore paths for this one.
+  # treefmt's global exclusions win over includes.
+  # Keep the .gitignore default on other formatters
+  # when this one selects files or patterns.
   formatters = lib.mapAttrs (
     name: spec:
     if splitGitignoreDefault && name != "ignoreFile-git" then
@@ -229,7 +238,23 @@ let
     lib.optionals excludeDefaults (lib.subtractLists formatterUnexclude defaultExcludes) ++ exclude
   );
 
-  treefmtConfig = toolPkgs.treefmt.buildConfig {
+  buildConfig =
+    settings:
+    if lib.any (spec: spec ? patterns) (lib.attrValues settings.formatter) then
+      assert lib.assertMsg (src != null) "format.ignoreFile.patterns requires a project source";
+      toolPkgs.runCommandLocal "treefmt.toml"
+        {
+          config = toolPkgs.writeText "formatter-settings.json" (toJSON settings);
+          inherit src;
+        }
+        ''
+          ${lib.getExe' toolPkgs.python3 "python3"} ${./ignore_file_patterns.py} "$src" "$config" > resolved.json
+          ${lib.getExe' toolPkgs.remarshal "json2toml"} resolved.json "$out"
+        ''
+    else
+      toolPkgs.treefmt.buildConfig settings;
+
+  treefmtConfig = buildConfig {
     on-unmatched = onUnmatched;
     inherit excludes;
     # Unlisted .gitignore files still pass under on-unmatched=fatal. This
@@ -239,7 +264,7 @@ let
         ignoreFile-unselectedGit = {
           command = lib.getExe' toolPkgs.coreutils "true";
           includes = gitignoreGlobs;
-          excludes = gitignorePaths;
+          excludes = lib.optionals (ignoreFormatters.ignoreFile-git.excludes == [ ]) gitignorePaths;
         };
       }
       // formatters;
@@ -267,7 +292,7 @@ lib.warnIf (onUnmatched == "error")
       excludeShellChecks = [ "SC2123" ];
       # Carried forward so a dev shell or validate step reuses it instead of adding a second.
       passthru = {
-        inherit nodejs;
+        inherit nodejs buildConfig;
         outdatedEntries = lib.mapAttrsToList (
           name: spec:
           (import ./tool-records.nix { inherit lib toolPkgs emacs; }).metadata "format.${name}" spec.outdated
