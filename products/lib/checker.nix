@@ -17,6 +17,7 @@ in
   system,
   toolPkgs ? toolPkgsFor system,
   emacs ? null,
+  jdk ? null,
   elisp ? false,
   commonLisp ? false,
   scheme ? false,
@@ -43,6 +44,7 @@ in
 
   # Language-specific, so off by default like their formatters.
   python ? false,
+  kotlin ? false,
   deptry ? false,
   basedpyright ? false,
   phpstan ? false,
@@ -148,6 +150,7 @@ let
 
   fileCheckers = lib.attrValues (
     import ./checkers.nix { inherit lib toolPkgs args; }
+    // (import ./kotlin.nix { inherit lib toolPkgs jdk; } "lint" kotlin)
     // (import ./lisp.nix { inherit lib toolPkgs emacs; } "lint" {
       inherit
         elisp

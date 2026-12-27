@@ -1,0 +1,110 @@
+{
+  api,
+  lib,
+  system,
+  toolPkgs,
+}:
+let
+  inherit (builtins) throw tryEval;
+  project =
+    args:
+    api.configure (
+      {
+        inherit system toolPkgs;
+        src = ./fixtures/fmt/ktlint/out;
+        treeRootFile = ".fixture-root";
+        exclude = [ ".fixture-root" ];
+      }
+      // args
+    );
+  kotlinProject =
+    configFile:
+    project {
+      jdk = toolPkgs.jdk25;
+      format.kotlin = { inherit configFile; };
+      lint.kotlin = { inherit configFile; };
+    };
+  two = kotlinProject ./fixtures/kotlin/.editorconfig;
+  four = kotlinProject (
+    toolPkgs.writeText "editorconfig" "root = true\n[*.{kt,kts}]\nindent_size = 4\n"
+  );
+  mobile = project {
+    format.kotlin = {
+      tool = "ktfmt";
+      package = toolPkgs.ktfmt;
+      extraOptions = [ "--kotlinlang-style" ];
+    };
+    lint.extraProjectCheckers.kotlin = {
+      command = lib.getExe toolPkgs.detekt;
+      options = [
+        "--input"
+        "."
+        "--config"
+        (toolPkgs.writeText "detekt.yml" ''
+          style:
+            ForbiddenImport:
+              active: true
+              imports:
+                - value: 'java.util.Date'
+                  reason: 'Use java.time types.'
+        '')
+      ];
+    };
+  };
+  disabled = project {
+    jdk = throw "a disabled Kotlin tool forced the JDK";
+    format.kotlin.enable = false;
+    lint.kotlin.enable = false;
+    format.cpp.enable = false;
+    format.csharp.enable = false;
+  };
+in
+assert (tryEval disabled.apps.format.program).success;
+assert (tryEval disabled.apps.lint.program).success;
+assert !(tryEval (project { format.cpp = true; }).apps.format.program).success;
+assert !(tryEval (project { format.csharp = true; }).apps.format.program).success;
+assert !(tryEval (project { format.kotlin = true; }).apps.format.program).success;
+assert !(tryEval (project { lint.kotlin = true; }).apps.lint.program).success;
+toolPkgs.runCommandLocal "kotlin-consumer"
+  {
+    nativeBuildInputs = [
+      toolPkgs.gitMinimal
+      toolPkgs.jq
+    ];
+  }
+  ''
+    export HOME="$TMPDIR" XDG_CACHE_HOME="$TMPDIR/cache"
+    mkdir work && cd work && touch .fixture-root
+    cp ${./fixtures/fmt/ktlint/in}/* .
+    chmod u+w *.kt *.kts
+    printf 'root = true\n[*.{kt,kts}]\nindent_size = 3\n' > .editorconfig
+    git init -q
+    git add Counter.kt build.gradle.kts
+
+    ${two.apps.format.program}
+    cmp Counter.kt ${./fixtures/fmt/ktlint/out/Counter.kt}
+    cmp build.gradle.kts ${./fixtures/fmt/ktlint/out/build.gradle.kts}
+    ${two.apps.lint.program}
+    ${two.apps.coverage.program} --json | jq -e '
+      [.files[] | select(.path == "Counter.kt" or .path == "build.gradle.kts")] |
+      length == 2 and all(.[]; .format[0].name == "kotlin" and .lint == [{"name":"kotlin","kind":"syntax"}])'
+
+    # Same files and warm cache. Only the declared policy changes.
+    ${four.apps.format.program}
+    cmp Counter.kt ${./fixtures/fmt/ktfmt/out/Counter.kt}
+    ${four.apps.lint.program}
+    if ${two.apps.lint.program}; then
+      echo "two-space lint accepted four-space formatting" >&2
+      exit 1
+    fi
+
+    ${mobile.apps.format.program} --ci
+    ${mobile.apps.lint.program}
+    printf 'import java.util.Date\n\nval today = Date()\n' > Today.kt
+    if ${mobile.apps.lint.program} > report 2>&1; then
+      echo "detekt accepted the forbidden import" >&2
+      exit 1
+    fi
+    grep -F ForbiddenImport report
+    touch "$out"
+  ''

@@ -140,6 +140,8 @@ let
             "unspecified"
           else if spec.name == "whitespace" then
             "whitespace"
+          else if spec.name == "kotlin" then
+            "syntax"
           else
             "semantic"
         );

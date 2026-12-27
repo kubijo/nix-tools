@@ -34,6 +34,7 @@ let
     "unexclude"
     "excludeDefaults"
     "nodejs"
+    "jdk"
     "emacs"
     "treeRootFile"
   ];
@@ -50,6 +51,7 @@ in
   src,
   # Required by any enabled tool that runs on it.
   nodejs ? null,
+  jdk ? null,
   emacs ? null,
   # Every runner discovers this marker upward,
   # so subdirectory invocations share one root.
@@ -86,6 +88,7 @@ let
       excludeDefaults
       treeRootFile
       emacs
+      jdk
       ;
   };
 
@@ -288,5 +291,6 @@ assert lib.assertMsg (misplaced gateOwned validate == [ ])
     coverageReport
   ]
   ++ lib.optional (nodejs != null) nodejs
+  ++ lib.optional (jdk != null) jdk
   ++ lib.optional outdatedReport.enable outdatedReport.package;
 }
