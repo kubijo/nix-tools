@@ -28,6 +28,7 @@ in
   # No default: a node tool takes the runtime
   # this repo already has, or none at all.
   nodejs ? null,
+  jdk ? null,
   emacs ? null,
   elisp ? false,
   commonLisp ? false,
@@ -58,6 +59,9 @@ in
   # Off by default: `onUnmatched = "fatal"` then reports the first unclaimed `.rs`,
   # instead of formatting it with a toolchain the repo never chose.
   rust ? false,
+  cpp ? false,
+  csharp ? false,
+  kotlin ? false,
   python ? false,
   php ? false,
   debian ? false,
@@ -152,6 +156,8 @@ let
         json
         justfile
         rust
+        cpp
+        csharp
         python
         php
         whitespace
@@ -213,6 +219,7 @@ let
         ;
     })
     // ignoreFormatters
+    // (import ./kotlin.nix { inherit lib toolPkgs jdk; } "format" kotlin)
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 
   selectGitignore = lib.filter (p: baseNameOf p == ".gitignore");

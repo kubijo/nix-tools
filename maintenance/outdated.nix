@@ -40,6 +40,8 @@ in
       url = "https://git.savannah.gnu.org/git/gettext.git";
     };
     just = github "just" "casey/just";
+    ktfmt = github "ktfmt" "Kotlin/ktfmt";
+    ktlint = github "ktlint" "ktlint/ktlint";
     libxml2 = {
       package = toolPkgs.libxml2;
       provider = "git";

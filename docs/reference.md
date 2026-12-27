@@ -20,6 +20,9 @@
 | `json`       | [`biome`]                | `*.json` `*.jsonc`              | ✅ on   |
 | `justfile`   | [`just`]                 | `justfile` `*.just`             | ✅ on   |
 | `rust`       | [`rustfmt`]              | `*.rs`                          | ❌ off  |
+| `cpp`        | clang-format             | C/C++ sources and headers       | ❌ off  |
+| `csharp`     | clang-format             | `*.cs`                          | ❌ off  |
+| `kotlin`     | ktlint or ktfmt          | `*.kt` `*.kts`                  | ❌ off  |
 | `python`     | [`ruff`]                 | `*.py` `*.pyi`                  | ❌ off  |
 | `elisp`      | [`Sift`]                 | `*.el`                          | ❌ off  |
 | `commonLisp` | [`Sift`]                 | `*.lisp` `*.cl` `*.asd` `*.lsp` | ❌ off  |
@@ -122,6 +125,7 @@ second node.
 | `yaml`         | [`yamllint`]                                   | `*.yaml` `*.yml`                         | ✅ on   |
 | `workflows`    | [`actionlint`]                                 | `.github/workflows` `.forgejo/workflows` | ✅ on   |
 | `python`       | [`ruff check`][`ruff`]                         | `*.py` `*.pyi`                           | ❌ off  |
+| `kotlin`       | ktlint                                         | `*.kt` `*.kts`                           | ❌ off  |
 | `deptry`       | [deptry](https://deptry.com/)                  | named Python projects                    | ❌ off  |
 | `basedpyright` | [basedpyright](https://docs.basedpyright.com/) | configured Python projects               | ❌ off  |
 | `php`          | [`Mago`]                                       | `*.php` `*.inc`                          | ❌ off  |
@@ -164,6 +168,51 @@ discovery in both lint and coverage; they are not treated as missing directories
 
 Like repofmt, repochk searches upward for the top-level `treeRootFile` before scanning, so subdirectory runs cover the
 same repository.
+
+## C, C++, C# and Kotlin
+
+Supply clang-format through `format.cpp.package` or `exe`. The built-in selects `*.c`, `*.cc`, `*.cpp`, `*.cxx`, `*.h`,
+`*.hh`, `*.hpp` and `*.hxx`. Override `includes` to extend the same policy to Java. The default style is LLVM. Supply a
+project's `.clang-format` through `configFile` so its contents participate in the formatter cache, or pass an inline
+style in `extraOptions`.
+
+`format.csharp` selects `*.cs` and uses Microsoft's style with `NamespaceIndentation: All` and `ColumnLimit: 100`. It
+accepts the same `package`, `exe` and style overrides as `format.cpp`. Each formatter has its own file selection and
+configuration.
+
+```nix
+{
+  format.cpp.package = pkgs.llvmPackages.clang-unwrapped;
+  format.csharp.package = pkgs.llvmPackages.clang-unwrapped;
+  jdk = pkgs.jdk25;
+  format.kotlin.configFile = ./.editorconfig;
+  lint.kotlin.configFile = ./.editorconfig;
+}
+```
+
+Kotlin formatting and linting are independently enabled. Both select ordinary Kotlin and Gradle Kotlin scripts. The
+default formatter and the file checker use pinned ktlint with the supplied JDK. A tool-specific `package` or `exe` takes
+precedence and can supply its own runtime. The top-level `jdk` also joins `project.packages`.
+
+ktlint reads the declared EditorConfig as a root policy, including sections scoped to paths within the repository.
+Omitting `configFile` uses ktlint's own defaults. Both phases process the selected files in an isolated tree so the same
+policy applies in a checkout and a sandbox. Formatting updates changed files after a successful batch. The lint checker
+batches by default and reports paths relative to the project root.
+
+Projects using ktfmt and a project-scoped detekt check can select ktfmt explicitly.
+
+```nix
+{
+  format.kotlin = {
+    tool = "ktfmt";
+    package = toolPkgs.ktfmt;
+    extraOptions = [ "--kotlinlang-style" ];
+  };
+}
+```
+
+Keep detekt in `lint.extraProjectCheckers` with the project's source scope and policy. Enabling `lint.kotlin` selects
+ktlint independently of the selected formatter.
 
 ## Lisp tooling
 

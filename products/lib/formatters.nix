@@ -8,6 +8,7 @@
   args,
 }:
 let
+  inherit (builtins) getContext throw;
   # Both node tools are rebuilt against the one runtime, so enabling both lands one closure.
   onNode =
     name: drv:
@@ -85,7 +86,41 @@ let
     }
   );
 
+  clangFormat = name: style: includes: {
+    inherit includes;
+    package = throw "format.${name} needs a clang-format executable. Set format.${name}.package = pkgs.llvmPackages.clang-unwrapped or supply format.${name}.exe.";
+    binary = "clang-format";
+    options = [
+      "-i"
+      "--style=${style}"
+    ];
+    configFlag =
+      file:
+      assert lib.assertMsg (
+        getContext "${file}" != { }
+      ) "format.${name}.configFile must be a Nix path or derivation output";
+      [ "--style=file:${file}" ];
+    # The executable's store path participates in treefmt's cache key.
+    mkCommand = writeShellScript "clang-format-runner" ''exec "$@"'';
+  };
+
   nativeDefaults = {
+    cpp = clangFormat "cpp" "LLVM" [
+      "*.c"
+      "*.h"
+      "*.cc"
+      "*.cpp"
+      "*.cxx"
+      "*.hh"
+      "*.hpp"
+      "*.hxx"
+    ];
+    csharp =
+      clangFormat "csharp" "{BasedOnStyle: Microsoft, NamespaceIndentation: All, ColumnLimit: 100}"
+        [
+          "*.cs"
+        ];
+
     whitespace = {
       package = toolPkgs.editorconfig-checker;
       binary = "editorconfig-checker";

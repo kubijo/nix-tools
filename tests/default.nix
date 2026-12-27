@@ -220,6 +220,14 @@ rec {
         unsupportedSystem
         ;
       agree = harness.mkAgreeCheck golden;
+      kotlin-consumer = import ./kotlin.nix {
+        inherit
+          api
+          lib
+          system
+          toolPkgs
+          ;
+      };
       fmt-fail-grit = harness.gritFailureSafety;
       fmt-fail-xml = harness.xmlFailureSafety;
       fmt-ignore-file = import ./ignore-file.nix {

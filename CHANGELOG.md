@@ -8,6 +8,12 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+### Added
+
+- Independent `format.cpp` and `format.csharp` options use a consumer-supplied clang-format for C/C++ and C#.
+- Kotlin projects can select ktlint or ktfmt for formatting and enable ktlint separately for linting, using their own
+  JDK or tool package.
+
 ## [0.16.0] - 2026-12-16
 
 ### Added
