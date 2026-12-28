@@ -8,6 +8,8 @@ for this library `nix flake update` is a semantic change.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
 ### Added
 
 - Independent `format.cpp` and `format.csharp` options use a consumer-supplied clang-format with the LLVM and Microsoft
