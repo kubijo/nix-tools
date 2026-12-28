@@ -183,7 +183,7 @@ let
       {
         inherit command;
         options = argv;
-        includes = if opts.includes != null then opts.includes else profiles.${name}.includes;
+        includes = options.resolveIncludes opts profiles.${name}.includes;
       }
       // (
         if phase == "format" then

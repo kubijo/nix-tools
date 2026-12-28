@@ -25,6 +25,29 @@ let
       lint.kotlin = { inherit configFile; };
     };
   two = kotlinProject ./fixtures/kotlin/.editorconfig;
+  limited = kotlinProject (
+    toolPkgs.writeText "editorconfig" ''
+      root = true
+      [*.kt]
+      indent_size = 2
+      max_line_length = 60
+      ktlint_standard_max-line-length = enabled
+    ''
+  );
+  wireProject =
+    includeGenerated:
+    project {
+      generated.wire = {
+        files = [ "gen[1]/Wire.kt" ];
+        command = toolPkgs.writeShellScript "make-wire" ''
+          printf 'val   wire=1\n' > 'gen[1]/Wire.kt'
+        '';
+      };
+      lint.kotlin = {
+        package = toolPkgs.ktlint;
+      }
+      // lib.optionalAttrs includeGenerated { inherit includeGenerated; };
+    };
   reporting = project {
     jdk = toolPkgs.jdk25;
     lint.kotlin = {
@@ -135,5 +158,30 @@ toolPkgs.runCommandLocal "kotlin-consumer"
       exit 1
     fi
     grep -F ForbiddenImport report
+
+    mkdir ../partial && cd ../partial && touch .fixture-root
+    cp ${./fixtures/fmt/ktlint/in/Counter.kt} Counter.kt
+    chmod u+w Counter.kt
+    printf 'class Stage {\nval aReallyReallyReallyReallyReallyReallyReallyReallyReallyLongPropertyNameThatCannotBeWrapped=1\n}\n' > Stage.kt
+    if ${limited.apps.format.program} --no-cache Counter.kt Stage.kt > report 2>&1; then exit 1; fi
+    grep -F 'max-line-length' report
+    cmp Counter.kt ${./fixtures/fmt/ktlint/out/Counter.kt}
+    grep -F '  val aReallyReallyReallyReallyReallyReallyReallyReallyReallyLongPropertyNameThatCannotBeWrapped =' Stage.kt
+
+    mkdir ../generated && cd ../generated && touch .fixture-root && git init -q
+    ${(wireProject false).apps.generate-wire.program}
+    mkdir -p 'sub/gen[1]' && cp 'gen[1]/Wire.kt' 'sub/gen[1]/Wire.kt'
+    git add .
+    ${(wireProject false).apps.coverage.program} --json | jq -e '
+      (.files | INDEX(.path)) as $f |
+      ($f["gen[1]/Wire.kt"].lint == []) and
+      ($f["gen[1]/Wire.kt"].project_checks | any(.kind == "freshness")) and
+      ($f["sub/gen[1]/Wire.kt"].lint | any(.name == "kotlin"))'
+    if ${(wireProject false).apps.lint.program} > report 2>&1; then exit 1; fi
+    grep -F 'sub/gen[1]/Wire.kt' report
+    printf 'val wire = 1\n' > 'sub/gen[1]/Wire.kt'
+    ${(wireProject false).apps.lint.program}
+    if ${(wireProject true).apps.lint.program} > report 2>&1; then exit 1; fi
+    grep -F 'gen[1]/Wire.kt' report
     touch "$out"
   ''

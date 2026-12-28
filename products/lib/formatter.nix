@@ -223,7 +223,7 @@ let
         ;
     })
     // ignoreFormatters
-    // (toggle ((import ./robocop.nix { inherit lib toolPkgs; }).formatter resolveCustom) robocop)
+    // (toggle ((import ./robocop.nix { inherit lib toolPkgs src; }).formatter resolveCustom) robocop)
     // (import ./kotlin.nix { inherit lib toolPkgs jdk; } "format" kotlin)
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 

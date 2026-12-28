@@ -3,6 +3,7 @@
   lib,
   toolPkgs,
   args,
+  src ? null,
 }:
 let
   inherit (toolPkgs) writeShellScript;
@@ -43,7 +44,7 @@ let
   );
 
   nativeDefaults = {
-    robocop = (import ./robocop.nix { inherit lib toolPkgs; }).checker;
+    robocop = (import ./robocop.nix { inherit lib toolPkgs src; }).checker;
 
     salt = {
       package = toolPkgs.salt-lint;

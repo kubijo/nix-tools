@@ -176,16 +176,17 @@ same repository.
 ## C, C++, C# and Kotlin
 
 Supply clang-format through `format.cpp.package` or `exe`. The built-in selects `*.c`, `*.cc`, `*.cpp`, `*.cxx`, `*.h`,
-`*.hh`, `*.hpp` and `*.hxx`. Override `includes` to extend the same policy to Java. The default style is LLVM. Supply a
-project's `.clang-format` through `configFile` so its contents participate in the formatter cache, or pass an inline
-style in `extraOptions`. The formatter cache includes the paths and contents of the project's `.clang-format-ignore`
-files. Re-evaluate the flake after changing an ignore policy, including one in a subdirectory. With default exclusions
-enabled, whole-repository runs skip the policy files themselves (`.clang-format`, `_clang-format` and
-`.clang-format-ignore`). Use `unexclude` to select one with a custom formatter.
+`*.hh`, `*.hpp` and `*.hxx`. Set `format.cpp.extraIncludes = [ "*.java" ];` to add Java while retaining those defaults.
+`includes` replaces the default selection. The default style is LLVM. Supply a project's `.clang-format` through
+`configFile` so its contents participate in the formatter cache, or pass an inline style in `extraOptions`. The
+formatter cache includes the paths and contents of the project's `.clang-format-ignore` files. Re-evaluate the flake
+after changing an ignore policy, including one in a subdirectory. With default exclusions enabled, whole-repository runs
+skip the policy files themselves (`.clang-format`, `_clang-format` and `.clang-format-ignore`). Use `unexclude` to
+select one with a custom formatter.
 
-`format.csharp` selects `*.cs` and uses Microsoft's style with `NamespaceIndentation: All` and `ColumnLimit: 100`. It
-accepts the same `package`, `exe` and style overrides as `format.cpp`. Each formatter has its own file selection and
-configuration.
+`format.csharp` selects `*.cs` and uses clang-format's built-in Microsoft style. It accepts the same overrides as
+`format.cpp`. To preserve the earlier dev-branch style, set
+`format.csharp.extraOptions = [ "--style={BasedOnStyle: Microsoft, NamespaceIndentation: All, ColumnLimit: 100}" ];`.
 
 ```nix
 {
@@ -203,9 +204,10 @@ precedence and can supply its own runtime. The top-level `jdk` also joins `proje
 
 ktlint reads the declared EditorConfig as a root policy, including sections scoped to paths within the repository.
 Omitting `configFile` uses ktlint's own defaults. Both phases process the selected files in an isolated tree so the same
-policy applies in a checkout and a sandbox. Formatting updates changed files after a successful batch. The lint checker
-batches by default and reports paths relative to the project root. Relative ktlint baseline, ruleset and reporter paths
-also resolve from the project root, so CI can collect reports such as `--reporter=checkstyle,output=build/ktlint.xml`.
+policy applies in a checkout and a sandbox. Formatting keeps the corrections ktlint made even when an unfixable
+violation in the batch makes the command exit 1. The lint checker batches by default and reports paths relative to the
+project root. Relative ktlint baseline, ruleset and reporter paths also resolve from the project root, so CI can collect
+reports such as `--reporter=checkstyle,output=build/ktlint.xml`.
 
 Projects using ktfmt and a project-scoped detekt check can select ktfmt explicitly.
 
@@ -227,6 +229,17 @@ ktlint independently of the selected formatter.
 Set `format.properties = true;` to format `*.properties`, including `gradle.properties`, without a JDK. Remove any
 matching global or formatter exclusions when migrating. Coverage counts this as whitespace formatting.
 
+If your project requires lint coverage and has no properties linter, move these files from any all-stage exception to a
+lint-only entry in `coverage.exceptions`. This lets the audit check that formatting still covers them.
+
+```nix
+{
+  includes = [ "*.properties" ];
+  stages = [ "lint" ];
+  reason = "Gradle parses these formatted files and the project has no properties linter";
+}
+```
+
 The formatter normalizes CRLF and CR to LF and adds a missing final newline to nonempty files. A final unpaired
 backslash keeps its original line ending because it can continue a property value. Spaces and tabs, including trailing
 value spaces and continuation indentation, are preserved byte for byte. The formatter accepts ASCII-compatible text such
@@ -242,16 +255,23 @@ lint in coverage. It disables automatic fixes and the `exit_zero` setting so vio
 {
   format.robocop = {
     package = developmentPython;
-    cacheInputs = [ ./pyproject.toml ];
+    configFile = ./pyproject.toml;
   };
-  lint.robocop.package = developmentPython;
+  lint.robocop = {
+    package = developmentPython;
+    configFile = ./pyproject.toml;
+  };
 }
 ```
 
-Both commands discover Robocop configuration in the checkout, so relative paths such as `cache_dir` resolve from the
-project's config file. List files that affect formatting in `format.robocop.cacheInputs` to invalidate treefmt's cache
-when those files change. Either phase also accepts `exe` for a specific Robocop executable. The formatter disables
-Robocop's own cache so treefmt can reformat files when these inputs change.
+Both phases accept a Nix path inside `src` or a project-relative string for `configFile`. Robocop opens that file in the
+checkout, so relative imports and `cache_dir` resolve from its directory. The formatter includes the declared config in
+treefmt's cache key. List additional policy files such as imported rules in `format.robocop.cacheInputs`. Omitting
+`configFile` keeps native config discovery. In that case, list discovered policies in `cacheInputs` too. Either phase
+accepts `exe` for a specific executable. The formatter disables Robocop's own cache.
+
+treefmt passes explicit paths to Robocop. To have Robocop apply its native exclusions to those paths, set
+`force_exclude = true` under `[tool.robocop]`. This applies to editor buffers as well as on-disk formatting.
 
 ## Lisp tooling
 
@@ -595,8 +615,9 @@ regular file with a unique, literal path relative to the project root.
 missing output. `nix run .#generate-wire` installs changed files after successful generation and preserves timestamps
 for matching files. Other files produced in the temporary directory are discarded. The app also accepts `--check`.
 
-The coverage audit associates each output with its freshness check and a formatting exception. File linters continue to
-use their configured selections.
+The coverage audit associates each output with its freshness check and a formatting exception. By default, `lint.kotlin`
+skips the exact generated paths. Set `lint.kotlin.includeGenerated = true;` to run ktlint on them as well. Other file
+linters and project checks use their configured selections.
 
 ## Coverage audit
 
@@ -732,11 +753,12 @@ A top-level `package` replaces the shared ast-grep executable; otherwise the sel
 Every toggle is a bool or an attrset of that entry's options, and the attrset is destructured strictly, so a misspelled
 key throws rather than being ignored. Excludes come in three narrowing layers:
 
-Most formatter toggles accept `enable`, `exclude`, `includes`, `configFile`, `package`, `exe`, `options`, `extraOptions`
-and `priority`; the fixed-operation Grit formatter omits the three argument/configuration fields. File checkers omit
-`options` and `priority`, and add `batch` and `stdin`. `links` also takes `ignoreLinks`. `grit` and `ast-grep` each take
-`package` plus a strict `profiles` attrset. Grit profiles contain `patterns`, `paths`, `exclude`, `gritArgs`, and
-`gate`; ast-grep profiles contain `configFile`, `paths`, `exclude`, and `gate`.
+Most formatter toggles accept `enable`, `exclude`, `includes`, `extraIncludes`, `configFile`, `package`, `exe`,
+`options`, `extraOptions` and `priority`; the fixed-operation Grit formatter omits the three argument/configuration
+fields. File checkers omit `options`, `extraIncludes` and `priority`, and add `batch` and `stdin`. `links` also takes
+`ignoreLinks`. `grit` and `ast-grep` each take `package` plus a strict `profiles` attrset. Grit profiles contain
+`patterns`, `paths`, `exclude`, `gritArgs`, and `gate`; ast-grep profiles contain `configFile`, `paths`, `exclude`, and
+`gate`.
 
 ```nix
 nix-tools.lib.configure {

@@ -1,0 +1,5 @@
+[tool.robocop.format]
+space_count = 6
+
+[tool.robocop.lint]
+ignore = ["DOC04", "LEN09"]

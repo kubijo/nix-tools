@@ -19,7 +19,42 @@ let
       };
       lint.robocop.exe = lib.getExe' package "robocop";
     };
-  base = configured (src + "/pyproject.toml");
+  base = project {
+    treeRootFile = "pyproject.toml";
+    format.robocop = {
+      inherit package;
+      configFile = src + "/pyproject.toml";
+    };
+    lint.robocop = {
+      inherit package;
+      configFile = "pyproject.toml";
+    };
+  };
+  spaced =
+    configFile:
+    project {
+      src = ./fixtures/robocop-config;
+      treeRootFile = "pyproject.toml";
+      format.robocop = { inherit package configFile; };
+      lint.robocop = { inherit package configFile; };
+    };
+  anchored =
+    policy:
+    project {
+      treeRootFile = "pyproject.toml";
+      src = toolPkgs.runCommandLocal "robocop-policy-source" { } ''
+        mkdir -p "$out/policy"
+        cp ${policy} "$out/policy/pyproject.toml"
+      '';
+      format.robocop = {
+        inherit package;
+        configFile = "policy/pyproject.toml";
+      };
+      lint.robocop = {
+        inherit package;
+        configFile = "policy/pyproject.toml";
+      };
+    };
   filtered = project {
     treeRootFile = "pyproject.toml";
     format.robocop = {
@@ -98,5 +133,24 @@ toolPkgs.runCommandLocal "robocop-consumer" { nativeBuildInputs = [ toolPkgs.git
   grep -F DOC04 "$TMPDIR/lint.log"
   grep -F LEN09 "$TMPDIR/lint.log"
   cmp "$TMPDIR/before-lint" words.resource
+
+  # A non-discovered config is anchored in the live checkout in both phases.
+  cp -r ${./fixtures/robocop-config}/policy policy && chmod -R u+w policy
+  ${(spaced "./policy/Robot Style.toml").apps.lint.program}
+  for formatter in ${(spaced "./policy/Robot Style.toml").apps.format.program} ${
+    (spaced (./fixtures/robocop-config + "/policy/Robot Style.toml")).apps.format.program
+  }; do
+    "$formatter" --stdin words.resource < ${src}/words.resource > "$TMPDIR/editor.resource"
+    grep -Fx '      RETURN      Hello' "$TMPDIR/editor.resource"
+  done
+  install -m 644 ${sixSpacePolicy true} policy/pyproject.toml
+  cp ${src}/words.resource words.resource
+  ${(anchored (sixSpacePolicy true)).apps.format.program} words.resource
+  grep -Fx '    RETURN    Hello' words.resource
+  install -m 644 ${sixSpacePolicy false} policy/pyproject.toml
+  ${(anchored (sixSpacePolicy false)).apps.format.program} words.resource
+  grep -Fx '      RETURN      Hello' words.resource
+  ${(anchored (sixSpacePolicy false)).apps.format.program} --stdin new/words.resource < ${src}/words.resource > "$TMPDIR/editor.resource"
+  cmp words.resource "$TMPDIR/editor.resource"
   touch "$out"
 ''

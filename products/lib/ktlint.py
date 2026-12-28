@@ -72,7 +72,8 @@ def run(phase: str, tool: str, policy: str, options: list[str], filenames: list[
                 _ = sys.stderr.buffer.write(result.stdout + result.stderr)
             else:
                 _ = sys.stdout.buffer.write((work / files[0]).read_bytes())
-        elif result.returncode == 0 and phase == 'format':
+        # ktlint exits 1 for remaining violations after applying its safe fixes.
+        elif phase == 'format' and result.returncode in (0, 1):
             for source in files:
                 formatted = (work / source).read_bytes()
                 if formatted != source.read_bytes():

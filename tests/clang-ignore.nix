@@ -19,11 +19,26 @@ let
       configured = api.configure {
         inherit system toolPkgs src;
         format = {
-          cpp.package = toolPkgs.llvmPackages.clang-unwrapped;
+          cpp = {
+            package = toolPkgs.llvmPackages.clang-unwrapped;
+            extraIncludes = [ "*.java" ];
+          };
           csharp.package = toolPkgs.llvmPackages.clang-unwrapped;
         };
       };
     in
+    assert
+      configured.formatter.selection.formatters.cpp.includes == [
+        "*.c"
+        "*.h"
+        "*.cc"
+        "*.cpp"
+        "*.cxx"
+        "*.hh"
+        "*.hpp"
+        "*.hxx"
+        "*.java"
+      ];
     {
       inherit src;
       format = configured.apps.format.program;

@@ -2,12 +2,14 @@
   lib,
   toolPkgs,
   jdk,
+  generatedFiles ? [ ],
 }:
 phase: value:
 let
   inherit (builtins)
     getContext
     length
+    map
     removeAttrs
     throw
     toString
@@ -15,6 +17,7 @@ let
   inherit (import ./options.nix { inherit lib; })
     fileCheckerOptions
     formatterOptions
+    resolveIncludes
     toggle
     toTreefmtExcludes
     ;
@@ -25,7 +28,8 @@ let
     if formatting then
       toggle formatterOptions (removeAttrs raw [ "tool" ])
     else
-      toggle fileCheckerOptions raw;
+      toggle fileCheckerOptions (removeAttrs raw [ "includeGenerated" ]);
+  includeGenerated = raw.includeGenerated or false;
   exe =
     if opts.exe != null then
       opts.exe
@@ -53,6 +57,9 @@ let
 in
 lib.optionalAttrs opts.enable {
   kotlin =
+    assert lib.assertMsg (
+      formatting || lib.isBool includeGenerated
+    ) "lint.kotlin.includeGenerated must be a boolean";
     assert lib.assertMsg (lib.elem tool [
       "ktlint"
       "ktfmt"
@@ -64,14 +71,10 @@ lib.optionalAttrs opts.enable {
       # treefmt hashes options, so tool, adapter and policy all belong in argv.
       command = toolPkgs.writeShellScript "kotlin-runner" ''exec "$@"'';
       options = (if tool == "ktlint" then ktlintArgs phase else [ exe ]) ++ args;
-      includes =
-        if opts.includes != null then
-          opts.includes
-        else
-          [
-            "*.kt"
-            "*.kts"
-          ];
+      includes = resolveIncludes opts [
+        "*.kt"
+        "*.kts"
+      ];
     }
     // lib.optionalAttrs (formatting && tool == "ktlint") {
       stdin-options = ktlintArgs "stdin" ++ args ++ [ "$path" ];
@@ -85,7 +88,13 @@ lib.optionalAttrs opts.enable {
       else
         {
           name = "kotlin";
-          excludes = opts.exclude;
+          # fd interprets exclusions as gitignore globs. Anchor each escaped
+          # output at the root so handwritten files of the same name still run.
+          excludes =
+            opts.exclude
+            ++ lib.optionals (!includeGenerated) (
+              map (file: "/" + lib.escape (lib.stringToCharacters "\\*?[]{}, ") file) generatedFiles
+            );
           searchPaths = [ "." ];
           batch = if opts.batch != null then opts.batch else true;
           inherit (opts) stdin;

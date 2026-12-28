@@ -1,4 +1,9 @@
-{ lib, toolPkgsFor }:
+{
+  lib,
+  toolPkgsFor,
+  generatedFiles ? [ ],
+  src ? null,
+}:
 let
   inherit (builtins) toJSON;
   options = import ./options.nix { inherit lib; };
@@ -151,8 +156,22 @@ let
     // extraProjectCheckers;
 
   fileCheckers = lib.attrValues (
-    import ./checkers.nix { inherit lib toolPkgs args; }
-    // (import ./kotlin.nix { inherit lib toolPkgs jdk; } "lint" kotlin)
+    import ./checkers.nix {
+      inherit
+        lib
+        toolPkgs
+        args
+        src
+        ;
+    }
+    // (import ./kotlin.nix {
+      inherit
+        lib
+        toolPkgs
+        jdk
+        generatedFiles
+        ;
+    } "lint" kotlin)
     // (import ./lisp.nix { inherit lib toolPkgs emacs; } "lint" {
       inherit
         elisp
