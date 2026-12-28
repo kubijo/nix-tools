@@ -19,7 +19,6 @@ let
     ;
   mkAstGrep = import ./ast-grep.nix { inherit lib toolPkgsFor; };
   mkGrit = import ./grit.nix { inherit lib nix-gritql toolPkgsFor; };
-  mkChecker = import ./checker.nix { inherit lib toolPkgsFor; };
   mkChecks = import ./checks.nix { inherit lib toolPkgsFor; };
   mkValidate = import ./validate.nix { inherit lib toolPkgsFor; };
 
@@ -70,6 +69,10 @@ in
 }:
 let
   generation = import ./generated.nix { inherit lib toolPkgs treeRootFile; } generated;
+  mkChecker = import ./checker.nix {
+    inherit lib toolPkgsFor src;
+    generatedFiles = generation.files;
+  };
   mkFormatter = import ./formatter.nix {
     inherit lib nix-gritql toolPkgsFor;
     generatedFiles = generation.files;

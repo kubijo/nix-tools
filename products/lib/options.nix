@@ -4,6 +4,10 @@ rec {
     schema: value:
     schema (if lib.isBool value then { enable = value; } else { enable = true; } // value);
 
+  resolveIncludes =
+    opts: defaults:
+    (if opts.includes != null then opts.includes else defaults) ++ (opts.extraIncludes or [ ]);
+
   formatterOptions =
     {
       enable ? true,
@@ -11,6 +15,7 @@ rec {
       exclude ? [ ],
       # null keeps the built-in globs.
       includes ? null,
+      extraIncludes ? [ ],
       # null keeps the shipped config, or the tool's own default.
       configFile ? null,
       package ? null,
@@ -28,6 +33,7 @@ rec {
         enable
         exclude
         includes
+        extraIncludes
         configFile
         package
         exe
@@ -44,6 +50,7 @@ rec {
       enable ? true,
       exclude ? [ ],
       includes ? null,
+      extraIncludes ? [ ],
       package ? null,
       exe ? null,
       priority ? null,
@@ -53,6 +60,7 @@ rec {
         enable
         exclude
         includes
+        extraIncludes
         package
         exe
         priority
@@ -420,6 +428,7 @@ rec {
       enable ? true,
       exclude ? [ ],
       includes ? null,
+      extraIncludes ? [ ],
       configFile ? null,
       package ? null,
       exe ? null,
@@ -437,6 +446,7 @@ rec {
         enable
         exclude
         includes
+        extraIncludes
         configFile
         package
         exe

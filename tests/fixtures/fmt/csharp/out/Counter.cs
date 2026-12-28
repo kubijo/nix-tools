@@ -1,7 +1,7 @@
 namespace Devices
 {
-    public class Counter
-    {
-        public int Count { get; set; }
-    }
+public class Counter
+{
+    public int Count { get; set; }
+}
 }

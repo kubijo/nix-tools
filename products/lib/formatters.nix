@@ -18,7 +18,7 @@ let
       throw "the `${name}` formatter runs on node, and there is deliberately no default. Add `nodejs = pkgs.nodejs_24;` to your `nix-tools.lib.configure { ... }` call, beside `format.${name} = true;`, so it uses the node this repo already pins.";
 
   inherit (toolPkgs) writeShellScript;
-  inherit (import ./options.nix { inherit lib; }) toTreefmtExcludes xmlIncludes;
+  inherit (import ./options.nix { inherit lib; }) resolveIncludes toTreefmtExcludes xmlIncludes;
 
   rewriteOnDiff = import ./rewrite-on-diff.nix { toolPkgsFor = _: toolPkgs; };
 
@@ -120,11 +120,9 @@ let
       "*.hpp"
       "*.hxx"
     ];
-    csharp =
-      clangFormat "csharp" "{BasedOnStyle: Microsoft, NamespaceIndentation: All, ColumnLimit: 100}"
-        [
-          "*.cs"
-        ];
+    csharp = clangFormat "csharp" "Microsoft" [
+      "*.cs"
+    ];
 
     properties = {
       binary = "properties-format";
@@ -594,7 +592,7 @@ let
           ++ [ "--" ]
         else
           options;
-      includes = if opts.includes != null then opts.includes else def.includes;
+      includes = resolveIncludes opts def.includes;
       excludes = toTreefmtExcludes opts.exclude;
       priority = if opts.priority != null then opts.priority else def.priority or 0;
     }
