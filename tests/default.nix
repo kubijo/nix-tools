@@ -220,6 +220,23 @@ rec {
         unsupportedSystem
         ;
       agree = harness.mkAgreeCheck golden;
+      clang-ignore-cache = import ./clang-ignore.nix { inherit api system toolPkgs; };
+      generated-files = import ./generated.nix {
+        inherit
+          api
+          lib
+          system
+          toolPkgs
+          ;
+      };
+      robocop-consumer = import ./robocop.nix {
+        inherit
+          api
+          lib
+          system
+          toolPkgs
+          ;
+      };
       kotlin-consumer = import ./kotlin.nix {
         inherit
           api

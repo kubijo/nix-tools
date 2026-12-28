@@ -45,6 +45,7 @@ in
   # Language-specific, so off by default like their formatters.
   python ? false,
   kotlin ? false,
+  robocop ? false,
   deptry ? false,
   basedpyright ? false,
   phpstan ? false,
@@ -79,6 +80,7 @@ let
         yaml
         workflows
         python
+        robocop
         php
         whitespace
         salt

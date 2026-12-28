@@ -13,6 +13,12 @@ for this library `nix flake update` is a semantic change.
 - Independent `format.cpp` and `format.csharp` options use a consumer-supplied clang-format for C/C++ and C#.
 - Kotlin projects can select ktlint or ktfmt for formatting and enable ktlint separately for linting, using their own
   JDK or tool package.
+- Opt-in `format.properties` normalizes line endings in Java and Gradle `*.properties` files and preserves value
+  whitespace.
+- `format.robocop` and `lint.robocop` use a consumer-supplied Robocop to format and check Robot Framework suites and
+  resources.
+- `generated.<name>` declares a command and its output files. It excludes those files from formatting, checks freshness
+  during lint and exposes a `generate-<name>` app.
 
 ## [0.16.0] - 2026-12-16
 

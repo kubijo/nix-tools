@@ -43,6 +43,8 @@ let
   );
 
   nativeDefaults = {
+    robocop = (import ./robocop.nix { inherit lib toolPkgs; }).checker;
+
     salt = {
       package = toolPkgs.salt-lint;
       binary = "salt-lint";
@@ -281,7 +283,11 @@ let
       inherit name;
       inherit (opts) stdin;
       command = if def ? mkCommand then def.mkCommand exe else exe;
-      options = argv ++ opts.extraOptions ++ lib.optional (def.separateFiles or false) "--";
+      options =
+        argv
+        ++ opts.extraOptions
+        ++ (def.finalOptions or [ ])
+        ++ lib.optional (def.separateFiles or false) "--";
       includes = if opts.includes != null then opts.includes else def.includes;
       excludes = opts.exclude;
       searchPaths = def.searchPaths or [ "." ];

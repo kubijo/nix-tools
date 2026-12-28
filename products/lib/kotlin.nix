@@ -41,11 +41,11 @@ let
   defaults = lib.optional (formatting && tool == "ktlint") "--format";
   args = (if (opts.options or null) != null then opts.options else defaults) ++ opts.extraOptions;
   policy = if opts.configFile == null then "-" else "${opts.configFile}";
-  ktlintArgs = [
+  ktlintArgs = mode: [
     "${toolPkgs.python3}/bin/python3"
     "-I"
     "${./ktlint.py}"
-    phase
+    mode
     exe
     policy
     (toString (length args))
@@ -63,7 +63,7 @@ lib.optionalAttrs opts.enable {
     {
       # treefmt hashes options, so tool, adapter and policy all belong in argv.
       command = toolPkgs.writeShellScript "kotlin-runner" ''exec "$@"'';
-      options = (if tool == "ktlint" then ktlintArgs else [ exe ]) ++ args;
+      options = (if tool == "ktlint" then ktlintArgs phase else [ exe ]) ++ args;
       includes =
         if opts.includes != null then
           opts.includes
@@ -72,6 +72,9 @@ lib.optionalAttrs opts.enable {
             "*.kt"
             "*.kts"
           ];
+    }
+    // lib.optionalAttrs (formatting && tool == "ktlint") {
+      stdin-options = ktlintArgs "stdin" ++ args ++ [ "$path" ];
     }
     // (
       if formatting then

@@ -19,9 +19,6 @@ let
     ;
   mkAstGrep = import ./ast-grep.nix { inherit lib toolPkgsFor; };
   mkGrit = import ./grit.nix { inherit lib nix-gritql toolPkgsFor; };
-  mkFormatter = import ./formatter.nix {
-    inherit lib nix-gritql toolPkgsFor;
-  };
   mkChecker = import ./checker.nix { inherit lib toolPkgsFor; };
   mkChecks = import ./checks.nix { inherit lib toolPkgsFor; };
   mkValidate = import ./validate.nix { inherit lib toolPkgsFor; };
@@ -64,6 +61,7 @@ in
   # Passed on to the formatter, the checker and the local gate respectively.
   format ? { },
   lint ? { },
+  generated ? { },
   validate ? { },
   # Shared, hermetic preparation for the formatting and linting check derivations.
   check ? { },
@@ -71,6 +69,11 @@ in
   outdated ? false,
 }:
 let
+  generation = import ./generated.nix { inherit lib toolPkgs treeRootFile; } generated;
+  mkFormatter = import ./formatter.nix {
+    inherit lib nix-gritql toolPkgsFor;
+    generatedFiles = generation.files;
+  };
   checkArgs = checkOptions check;
   grit = toggle gritOptions (lint.grit or false);
   astGrep = toggle astGrepOptions (lint.ast-grep or false);
@@ -100,6 +103,7 @@ let
     // withExcludes lintWithoutStructural
     // {
       name = if structuralLintEnabled then "repochk-files" else "repochk";
+      extraProjectCheckers = (lint.extraProjectCheckers or { }) // generation.checkers;
     }
   );
   expandStructuralDefault =
@@ -207,6 +211,7 @@ let
         inherit formatter src treeRootFile;
         checker = fileChecker;
         config = coverage;
+        generatedChecks = generation.coverage;
         customCheckers = lib.attrNames (lint.extraCheckers or { });
         customFormatters = lib.attrNames (format.extraFormatters or { });
         debian =
@@ -242,6 +247,11 @@ in
 assert lib.assertMsg (supportedSystems == null || lib.elem system supportedSystems)
   "unsupported system `${system}`; nix-tools' pinned tool set supports: ${lib.concatStringsSep ", " supportedSystems}";
 assert lib.assertMsg (
+  lib.intersectLists (lib.attrNames generation.checkers) (
+    lib.attrNames (lint.extraProjectCheckers or { })
+  ) == [ ]
+) "a generated-file checker name collides with lint.extraProjectCheckers";
+assert lib.assertMsg (
   misplaced projectWide format == [ ]
 ) "these belong to the repo, not to `format`: ${toString (misplaced projectWide format)}";
 assert lib.assertMsg (
@@ -265,6 +275,7 @@ assert lib.assertMsg (misplaced gateOwned validate == [ ])
     validate = runnable gate;
     coverage = runnable coverageReport;
   }
+  // generation.apps
   // lib.optionalAttrs outdatedReport.enable { outdated = runnable outdatedReport.package; }
   // lib.optionalAttrs grit.enable gritProject.apps
   // lib.optionalAttrs astGrep.enable astGrepProject.apps;

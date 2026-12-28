@@ -15,6 +15,7 @@ from typing import NotRequired, TypedDict, cast
 class Scope(TypedDict):
     includes: list[str]
     exclude: NotRequired[list[str]]
+    exact: NotRequired[bool]
 
 
 class Declaration(Scope):
@@ -108,6 +109,9 @@ def paths(arguments: Sequence[str], *, discovery: bool = False) -> set[str]:
 
 
 def scope(spec: Scope) -> set[str]:
+    if spec.get('exact'):
+        return set(spec['includes'])
+
     def select(patterns: Sequence[str]) -> set[str]:
         # Git glob pathspecs make these declarations explicit and auditable.
         return (
@@ -215,7 +219,7 @@ def report(config: Config) -> Audit:
         checks = row['lint'] + row['project_checks']
         covered = {
             'format': bool(row['format']),
-            'lint': any(check['kind'] in ('semantic', 'syntax') for check in checks),
+            'lint': any(check['kind'] in ('semantic', 'syntax', 'freshness') for check in checks),
             'tests': any(check['kind'] == 'test' for check in checks),
         }
         row['gaps'] = [stage for stage in config['required'] if not covered[stage] and stage not in waived]

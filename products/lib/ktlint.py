@@ -8,6 +8,38 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+def project_options(options: list[str], root: Path) -> list[str]:
+    # ktlint resolves CLI paths against its working directory. Only Kotlin sources
+    # and EditorConfig discovery belong in the isolated tree.
+    def reporter(value: str) -> str:
+        parts = value.split(',')
+        for index, part in enumerate(parts):
+            key, equals, path = part.partition('=')
+            if equals and path and key in ('artifact', 'output'):
+                parts[index] = f'{key}={root / path}'
+        return ','.join(parts)
+
+    result: list[str] = []
+    arguments = iter(options)
+    for argument in arguments:
+        flag, equals, value = argument.partition('=')
+        if flag in ('--reporter', '--baseline', '--ruleset', '-R', '--editorconfig'):
+            if not equals:
+                result.append(flag)
+                try:
+                    value = next(arguments)
+                except StopIteration:
+                    raise ValueError(f'{flag} requires a value') from None
+            if flag == '--reporter':
+                value = reporter(value)
+            elif value:
+                value = str(root / value)
+            result.append(f'{flag}={value}' if equals else value)
+        else:
+            result.append(argument)
+    return result
+
+
 def run(phase: str, tool: str, policy: str, options: list[str], filenames: list[str]) -> int:
     if not filenames:
         return 0
@@ -25,13 +57,22 @@ def run(phase: str, tool: str, policy: str, options: list[str], filenames: list[
         for source in files:
             target = work / source
             target.parent.mkdir(parents=True, exist_ok=True)
-            _ = shutil.copyfile(source, target)
+            if phase == 'stdin':
+                _ = target.write_bytes(sys.stdin.buffer.read())
+            else:
+                _ = shutil.copyfile(source, target)
         result = subprocess.run(
-            [tool, '--relative', *options, '--', *(f'./{source}' for source in files)],
+            [tool, '--relative', *project_options(options, root), '--', *(f'./{source}' for source in files)],
             cwd=work,
             check=False,
+            capture_output=phase == 'stdin',
         )
-        if result.returncode == 0 and phase == 'format':
+        if phase == 'stdin':
+            if result.returncode:
+                _ = sys.stderr.buffer.write(result.stdout + result.stderr)
+            else:
+                _ = sys.stdout.buffer.write((work / files[0]).read_bytes())
+        elif result.returncode == 0 and phase == 'format':
             for source in files:
                 formatted = (work / source).read_bytes()
                 if formatted != source.read_bytes():

@@ -136,7 +136,7 @@ in
     mkdir build
     printf ignored > build/artifact.py
     printf untracked > missing.py
-    ${report { }} --json > "$TMPDIR/report.json"
+    ${report { format.properties = true; }} --json > "$TMPDIR/report.json"
     python - "$TMPDIR/report.json" <<'PY'
     import json, sys
     data = json.load(open(sys.argv[1]))
@@ -146,6 +146,8 @@ in
     assert {x['name'] for x in rows['bin/check']['format']} == {'shell'}
     assert {x['name'] for x in rows['bin/check']['lint']} == {'shell'}
     assert rows['future.newext']['gaps'] == ['format', 'lint']
+    assert rows['gradle.properties']['format'] == [{'name': 'properties', 'kind': 'whitespace'}]
+    assert rows['gradle.properties']['gaps'] == ['lint']
     assert rows['dependencies.lock']['format'] == []
     assert rows['dependencies.lock']['exceptions'][0]['reason'].startswith('Generated')
     assert rows['LICENSE']['exceptions'][0]['reason'] == 'Verbatim upstream license'
@@ -192,6 +194,7 @@ in
     import json, sys
     rows = {row['path']: row for row in json.load(open(sys.argv[1]))['files']}
     assert rows['-skip.py']['lint'] == []
+    assert rows['gradle.properties']['format'] == []
     assert rows['nested/tool.py']['lint'] == [{'name': 'python', 'kind': 'semantic'}]
     PYTEST
   '';
