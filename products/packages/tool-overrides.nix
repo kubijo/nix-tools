@@ -11,6 +11,32 @@ let
       prev.${name};
 in
 {
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (
+      pyFinal: pyPrev:
+      # These plugin releases require flit_core <4 to build their wheels.
+      lib.mapAttrs
+        (
+          name: version:
+          let
+            plugin = pyPrev.${name};
+          in
+          if
+            plugin.version == version
+            && lib.versionAtLeast pyPrev.flit-core.version "4"
+            && lib.elem pyPrev.flit-core (plugin.build-system or [ ])
+          then
+            plugin.override { flit-core = pyFinal.flit-core_3; }
+          else
+            plugin
+        )
+        {
+          mdformat-frontmatter = "2.0.10";
+          mdformat-simple-breaks = "0.1.0";
+        }
+    )
+  ];
+
   # Same recipe as nixpkgs master; already available from cache.nixos.org.
   buf = update "buf" "1.76.0" (
     finalAttrs: old: {

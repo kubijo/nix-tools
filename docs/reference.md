@@ -7,6 +7,7 @@
 - [PHP type checks](#php-type-checks) · [PHP and Debian](#php-and-debian-packaging) · [HTML templates](#html-templates)
   · [Salt and whitespace](#saltjinja-and-whitespace)
 - [Coverage](#coverage-audit) · [Grit](#grit) · [ast-grep](#ast-grep) · [Pinning and cache](#pinning-and-cache)
+- [Generated files](#generated-files)
 
 ## repofmt
 
@@ -23,6 +24,8 @@
 | `cpp`        | clang-format             | C/C++ sources and headers       | ❌ off  |
 | `csharp`     | clang-format             | `*.cs`                          | ❌ off  |
 | `kotlin`     | ktlint or ktfmt          | `*.kt` `*.kts`                  | ❌ off  |
+| `properties` | built-in whitespace      | `*.properties`                  | ❌ off  |
+| `robocop`    | Robocop                  | `*.robot` `*.resource`          | ❌ off  |
 | `python`     | [`ruff`]                 | `*.py` `*.pyi`                  | ❌ off  |
 | `elisp`      | [`Sift`]                 | `*.el`                          | ❌ off  |
 | `commonLisp` | [`Sift`]                 | `*.lisp` `*.cl` `*.asd` `*.lsp` | ❌ off  |
@@ -125,6 +128,7 @@ second node.
 | `yaml`         | [`yamllint`]                                   | `*.yaml` `*.yml`                         | ✅ on   |
 | `workflows`    | [`actionlint`]                                 | `.github/workflows` `.forgejo/workflows` | ✅ on   |
 | `python`       | [`ruff check`][`ruff`]                         | `*.py` `*.pyi`                           | ❌ off  |
+| `robocop`      | Robocop                                        | `*.robot` `*.resource`                   | ❌ off  |
 | `kotlin`       | ktlint                                         | `*.kt` `*.kts`                           | ❌ off  |
 | `deptry`       | [deptry](https://deptry.com/)                  | named Python projects                    | ❌ off  |
 | `basedpyright` | [basedpyright](https://docs.basedpyright.com/) | configured Python projects               | ❌ off  |
@@ -174,7 +178,10 @@ same repository.
 Supply clang-format through `format.cpp.package` or `exe`. The built-in selects `*.c`, `*.cc`, `*.cpp`, `*.cxx`, `*.h`,
 `*.hh`, `*.hpp` and `*.hxx`. Override `includes` to extend the same policy to Java. The default style is LLVM. Supply a
 project's `.clang-format` through `configFile` so its contents participate in the formatter cache, or pass an inline
-style in `extraOptions`.
+style in `extraOptions`. The formatter cache includes the paths and contents of the project's `.clang-format-ignore`
+files. Re-evaluate the flake after changing an ignore policy, including one in a subdirectory. With default exclusions
+enabled, whole-repository runs skip the policy files themselves (`.clang-format`, `_clang-format` and
+`.clang-format-ignore`). Use `unexclude` to select one with a custom formatter.
 
 `format.csharp` selects `*.cs` and uses Microsoft's style with `NamespaceIndentation: All` and `ColumnLimit: 100`. It
 accepts the same `package`, `exe` and style overrides as `format.cpp`. Each formatter has its own file selection and
@@ -197,7 +204,8 @@ precedence and can supply its own runtime. The top-level `jdk` also joins `proje
 ktlint reads the declared EditorConfig as a root policy, including sections scoped to paths within the repository.
 Omitting `configFile` uses ktlint's own defaults. Both phases process the selected files in an isolated tree so the same
 policy applies in a checkout and a sandbox. Formatting updates changed files after a successful batch. The lint checker
-batches by default and reports paths relative to the project root.
+batches by default and reports paths relative to the project root. Relative ktlint baseline, ruleset and reporter paths
+also resolve from the project root, so CI can collect reports such as `--reporter=checkstyle,output=build/ktlint.xml`.
 
 Projects using ktfmt and a project-scoped detekt check can select ktfmt explicitly.
 
@@ -213,6 +221,37 @@ Projects using ktfmt and a project-scoped detekt check can select ktfmt explicit
 
 Keep detekt in `lint.extraProjectCheckers` with the project's source scope and policy. Enabling `lint.kotlin` selects
 ktlint independently of the selected formatter.
+
+## Java properties
+
+Set `format.properties = true;` to format `*.properties`, including `gradle.properties`, without a JDK. Remove any
+matching global or formatter exclusions when migrating. Coverage counts this as whitespace formatting.
+
+The formatter normalizes CRLF and CR to LF and adds a missing final newline to nonempty files. A final unpaired
+backslash keeps its original line ending because it can continue a property value. Spaces and tabs, including trailing
+value spaces and continuation indentation, are preserved byte for byte. The formatter accepts ASCII-compatible text such
+as UTF-8 and ISO-8859-1.
+
+## Robot Framework
+
+Supply a package containing the `robocop` executable to either phase. Both select `*.robot` suites and `*.resource`
+files. Formatting runs `robocop format`. Linting batches the selected paths into `robocop check` and counts as semantic
+lint in coverage. It disables automatic fixes and the `exit_zero` setting so violations fail lint and files stay intact.
+
+```nix
+{
+  format.robocop = {
+    package = developmentPython;
+    cacheInputs = [ ./pyproject.toml ];
+  };
+  lint.robocop.package = developmentPython;
+}
+```
+
+Both commands discover Robocop configuration in the checkout, so relative paths such as `cache_dir` resolve from the
+project's config file. List files that affect formatting in `format.robocop.cacheInputs` to invalidate treefmt's cache
+when those files change. Either phase also accepts `exe` for a specific Robocop executable. The formatter disables
+Robocop's own cache so treefmt can reformat files when these inputs change.
 
 ## Lisp tooling
 
@@ -524,6 +563,41 @@ top-level `unexclude = [ ".editorconfig" ];` if the policy file itself should be
 Remove the custom salt-lint stdin wrapper after enabling `lint.salt`; keep basename lint patterns. Retain existing
 `php -l`, strict template rendering and project tests alongside Mago and debputy.
 
+## Generated files
+
+Declare a generator once to exclude its outputs from formatting, check their freshness during lint, and publish a
+regeneration app. For example, a consumer can generate Kotlin from a Rust definition with typeshare.
+
+```nix
+{
+  generated.wire = {
+    command = lib.getExe (
+      pkgs.writeShellApplication {
+        name = "make-wire";
+        runtimeInputs = [ pkgs.typeshare ];
+        text = ''
+          typeshare "$NIX_TOOLS_SOURCE_ROOT/src/kotlin/wire.rs" \
+            --lang=kotlin --java-package=gallery.wire --output-file=kotlin/src/Wire.kt
+        '';
+      }
+    );
+    files = [ "kotlin/src/Wire.kt" ];
+  };
+}
+```
+
+`command` is an executable Nix path or packaged executable. Optional `options` supply additional arguments. The runner
+starts the command in an empty temporary directory with parent directories for all declared outputs. Read current
+checkout inputs from `$NIX_TOOLS_SOURCE_ROOT` and write outputs relative to the working directory. Each output must be a
+regular file with a unique, literal path relative to the project root.
+
+`nix run .#lint` and the `linting` flake check compare all declared files byte for byte and show a diff for stale or
+missing output. `nix run .#generate-wire` installs changed files after successful generation and preserves timestamps
+for matching files. Other files produced in the temporary directory are discarded. The app also accepts `--check`.
+
+The coverage audit associates each output with its freshness check and a formatting exception. File linters continue to
+use their configured selections.
+
 ## Coverage audit
 
 `nix run .#coverage` maps **tracked files** to the resolved formatters, file linters and declared project checks.
@@ -563,9 +637,9 @@ Project scope is explicitly **declared**, not inferred from arbitrary commands. 
 `lint.extraProjectCheckers` as `lint:<name>`, structural lint step names as `lint:<step name>`, or named
 `validate.steps` as `validate:<name>`. Built-in debputy selection comes directly from its diagnostic registry. Custom
 file checkers have kind `unspecified` until classified through `checkerKinds`. Kinds are `semantic`, `syntax`,
-`whitespace`, `test`, and `unspecified`; only `semantic`/`syntax` satisfy the lint stage, and only `test` satisfies the
-tests stage. Whitespace formatting satisfies the formatting stage while remaining clearly labeled; whitespace lint never
-satisfies semantic/syntax lint coverage.
+`whitespace`, `test`, and `unspecified`. Built-in generated-file checks use `freshness`. Semantic, syntax and freshness
+checks satisfy the lint stage, and only `test` satisfies the tests stage. Whitespace formatting satisfies the formatting
+stage while remaining clearly labeled; whitespace lint never satisfies semantic/syntax lint coverage.
 
 Declaration and exception scopes use Git glob pathspecs: basename patterns match at any depth; slash-containing patterns
 match relative to the repository root. Both accept `exclude`. Exception reasons must be nonempty; exceptions explain

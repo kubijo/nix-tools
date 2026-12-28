@@ -2,6 +2,7 @@
   lib,
   nix-gritql,
   toolPkgsFor,
+  generatedFiles ? [ ],
 }:
 let
   inherit (builtins)
@@ -62,6 +63,8 @@ in
   cpp ? false,
   csharp ? false,
   kotlin ? false,
+  properties ? false,
+  robocop ? false,
   python ? false,
   php ? false,
   debian ? false,
@@ -158,6 +161,7 @@ let
         rust
         cpp
         csharp
+        properties
         python
         php
         whitespace
@@ -219,6 +223,7 @@ let
         ;
     })
     // ignoreFormatters
+    // (toggle ((import ./robocop.nix { inherit lib toolPkgs; }).formatter resolveCustom) robocop)
     // (import ./kotlin.nix { inherit lib toolPkgs jdk; } "format" kotlin)
     // lib.mapAttrs (_: resolveCustom) extraFormatters;
 
@@ -241,27 +246,43 @@ let
       spec
   ) configuredFormatters;
   formatterUnexclude = unexclude ++ lib.optional splitGitignoreDefault ".gitignore";
-  excludes = toTreefmtExcludes (
-    lib.optionals excludeDefaults (lib.subtractLists formatterUnexclude defaultExcludes) ++ exclude
-  );
+  clangFormatters = lib.filter (name: args.${name}.enable && !(extraFormatters ? ${name})) [
+    "cpp"
+    "csharp"
+  ];
+  formatterDefaults =
+    defaultExcludes
+    ++ lib.optionals (clangFormatters != [ ]) [
+      ".clang-format"
+      "_clang-format"
+      ".clang-format-ignore"
+    ];
+  excludes =
+    toTreefmtExcludes (
+      lib.optionals excludeDefaults (lib.subtractLists formatterUnexclude formatterDefaults) ++ exclude
+    )
+    ++ map (lib.escape (lib.stringToCharacters "\\*?[]{},")) generatedFiles;
 
-  buildConfig =
-    settings:
-    if lib.any (spec: spec ? patterns) (lib.attrValues settings.formatter) then
-      assert lib.assertMsg (src != null) "format.ignoreFile.patterns requires a project source";
+  buildProjectConfig =
+    clangFormatters: settings:
+    if
+      clangFormatters != [ ] || lib.any (spec: spec ? patterns) (lib.attrValues settings.formatter)
+    then
+      assert lib.assertMsg (src != null) "resolving project formatter inputs requires a project source";
       toolPkgs.runCommandLocal "treefmt.toml"
         {
           config = toolPkgs.writeText "formatter-settings.json" (toJSON settings);
           inherit src;
         }
         ''
-          ${lib.getExe' toolPkgs.python3 "python3"} ${./ignore_file_patterns.py} "$src" "$config" > resolved.json
+          ${lib.getExe' toolPkgs.python3 "python3"} ${./ignore_file_patterns.py} "$src" "$config" ${lib.escapeShellArgs clangFormatters} > resolved.json
           ${lib.getExe' toolPkgs.remarshal "json2toml"} resolved.json "$out"
         ''
     else
       toolPkgs.treefmt.buildConfig settings;
 
-  treefmtConfig = buildConfig {
+  buildConfig = buildProjectConfig [ ];
+  treefmtConfig = buildProjectConfig (lib.optionals (src != null) clangFormatters) {
     on-unmatched = onUnmatched;
     inherit excludes;
     # Unlisted .gitignore files still pass under on-unmatched=fatal. This

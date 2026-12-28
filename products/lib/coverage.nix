@@ -11,6 +11,7 @@
   projectNames,
   customCheckers,
   customFormatters,
+  generatedChecks ? { },
   config ? { },
   debian ? false,
 }:
@@ -102,7 +103,7 @@ let
         exclude
         ;
     };
-  declarations = lib.mapAttrs (_: declaration) cfg.projectChecks;
+  declarations = lib.mapAttrs (_: declaration) cfg.projectChecks // generatedChecks;
   recorder = toolPkgs.writeShellScript "coverage-record" ''
     exec ${toolPkgs.python3}/bin/python -E -s ${./coverage.py} --record "$@"
   '';
@@ -127,10 +128,25 @@ let
       ;
     src = "${src}";
     inherit (cfg) required;
-    exceptions = map exception cfg.exceptions;
+    exceptions =
+      map exception cfg.exceptions
+      ++ lib.mapAttrsToList (_: check: {
+        inherit (check) includes exact;
+        reason = check.description;
+        stages = [ "format" ];
+      }) generatedChecks;
     formatKinds = lib.mapAttrs (
       name: _:
-      if name == "whitespace" && !(lib.elem name customFormatters) then "whitespace" else "format"
+      if
+        lib.elem name [
+          "whitespace"
+          "properties"
+        ]
+        && !(lib.elem name customFormatters)
+      then
+        "whitespace"
+      else
+        "format"
     ) formatter.selection.formatters;
     files = map (spec: {
       inherit (spec) name searchPaths discoveryArgs;

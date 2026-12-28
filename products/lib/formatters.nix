@@ -86,6 +86,9 @@ let
     }
   );
 
+  # Keep the actual formatter's store path in treefmt's argv cache key.
+  runTool = name: writeShellScript "${name}-runner" ''exec "$@"'';
+
   clangFormat = name: style: includes: {
     inherit includes;
     package = throw "format.${name} needs a clang-format executable. Set format.${name}.package = pkgs.llvmPackages.clang-unwrapped or supply format.${name}.exe.";
@@ -100,8 +103,10 @@ let
         getContext "${file}" != { }
       ) "format.${name}.configFile must be a Nix path or derivation output";
       [ "--style=file:${file}" ];
-    # The executable's store path participates in treefmt's cache key.
-    mkCommand = writeShellScript "clang-format-runner" ''exec "$@"'';
+    # The first argument is a cache key. The config builder fills it from the
+    # project's native ignore policies. The remaining arguments form the command.
+    mkCommand = writeShellScript "clang-format-runner" ''shift; exec "$@"'';
+    clangIgnore = true;
   };
 
   nativeDefaults = {
@@ -120,6 +125,15 @@ let
         [
           "*.cs"
         ];
+
+    properties = {
+      binary = "properties-format";
+      package = toolPkgs.writeShellScriptBin "properties-format" ''
+        exec ${toolPkgs.python3}/bin/python3 -I ${./properties_format.py} "$@"
+      '';
+      mkCommand = runTool "properties-format";
+      includes = [ "*.properties" ];
+    };
 
     whitespace = {
       package = toolPkgs.editorconfig-checker;
@@ -572,10 +586,31 @@ let
       command = if wrapped then def.mkCommand else exe;
       # The tool leads, then its argv, then `--` before the file list.
       options =
-        if wrapped then [ exe ] ++ (def.wrapperOptions or [ ]) ++ options ++ [ "--" ] else options;
+        if wrapped then
+          lib.optional (def.clangIgnore or false) ""
+          ++ [ exe ]
+          ++ (def.wrapperOptions or [ ])
+          ++ options
+          ++ [ "--" ]
+        else
+          options;
       includes = if opts.includes != null then opts.includes else def.includes;
       excludes = toTreefmtExcludes opts.exclude;
       priority = if opts.priority != null then opts.priority else def.priority or 0;
+    }
+    // lib.optionalAttrs (def.clangIgnore or false) {
+      stdin-options = [
+        ""
+        "${toolPkgs.python3}/bin/python3"
+        "-I"
+        "${./editor_buffer.py}"
+        exe
+      ]
+      ++ options
+      ++ [
+        "--"
+        "$path"
+      ];
     };
 
   enabled = lib.filterAttrs (_: opts: opts.enable) args;

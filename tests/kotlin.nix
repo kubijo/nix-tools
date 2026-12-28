@@ -25,8 +25,22 @@ let
       lint.kotlin = { inherit configFile; };
     };
   two = kotlinProject ./fixtures/kotlin/.editorconfig;
+  reporting = project {
+    jdk = toolPkgs.jdk25;
+    lint.kotlin = {
+      configFile = ./fixtures/kotlin/.editorconfig;
+      extraOptions = [
+        "--reporter=checkstyle,output=build/ktlint.xml"
+        "--baseline"
+        "build/baseline.xml"
+      ];
+    };
+  };
   four = kotlinProject (
     toolPkgs.writeText "editorconfig" "root = true\n[*.{kt,kts}]\nindent_size = 4\n"
+  );
+  nested = kotlinProject (
+    toolPkgs.writeText "editorconfig" "root = true\n[src/*.kt]\nindent_size = 2\n"
   );
   mobile = project {
     format.kotlin = {
@@ -53,10 +67,12 @@ let
   };
   disabled = project {
     jdk = throw "a disabled Kotlin tool forced the JDK";
-    format.kotlin.enable = false;
+    format = {
+      kotlin.enable = false;
+      cpp.enable = false;
+      csharp.enable = false;
+    };
     lint.kotlin.enable = false;
-    format.cpp.enable = false;
-    format.csharp.enable = false;
   };
 in
 assert (tryEval disabled.apps.format.program).success;
@@ -80,6 +96,19 @@ toolPkgs.runCommandLocal "kotlin-consumer"
     printf 'root = true\n[*.{kt,kts}]\nindent_size = 3\n' > .editorconfig
     git init -q
     git add Counter.kt build.gradle.kts
+
+    mkdir src
+    ${nested.apps.format.program} --stdin src/Counter.kt < Counter.kt > "$TMPDIR/editor.kt"
+    cmp "$TMPDIR/editor.kt" ${./fixtures/fmt/ktlint/out/Counter.kt}
+    test ! -e src/Counter.kt
+
+    mkdir build
+    # ktlint can create a baseline on its first run and read it on the next.
+    ${reporting.apps.lint.program} || test -s build/baseline.xml
+    grep -F '<file name="Counter.kt">' build/ktlint.xml
+    grep -F '<file name="Counter.kt">' build/baseline.xml
+    ${reporting.apps.lint.program}
+    if grep -F '<error ' build/ktlint.xml; then exit 1; fi
 
     ${two.apps.format.program}
     cmp Counter.kt ${./fixtures/fmt/ktlint/out/Counter.kt}

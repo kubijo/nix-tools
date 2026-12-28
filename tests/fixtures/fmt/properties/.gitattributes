@@ -1,0 +1,2 @@
+# Golden files exercise mixed line endings and significant trailing whitespace.
+*.properties -text whitespace=-trailing-space
